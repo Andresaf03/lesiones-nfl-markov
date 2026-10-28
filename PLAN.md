@@ -11,7 +11,9 @@ Cada etapa sigue el mismo ciclo:
    - correr la etapa (`make ...` o `python -m estocastico ...`);
    - `ruff check` y `ruff format`;
    - pruebas si la etapa las tiene (se proponen antes de escribirlas).
-3. **Revisar** el diff contra los principios de `specs.md`: resolver el problema, sentido, lógica, poder, sencillez y explicabilidad. En las etapas con lógica nueva se hace además una revisión de código.
+3. **Revisar**:
+   - el diff contra los principios de `specs.md`: resolver el problema, sentido, lógica, poder, sencillez y explicabilidad;
+   - `/code-review` de todo lo hecho en la etapa, siempre, antes de proponer el commit. Los hallazgos y su resolución se reportan junto con la propuesta.
 4. **Pulir** lo que la revisión encuentre, incluida la documentación que la etapa vuelva vieja.
 5. **Commit**: Claude marca la casilla aquí y propone los archivos y el mensaje; Andrés revisa y corre `git add` y `git commit` (en este equipo Claude no puede commitear).
 6. **Continuar** con la siguiente etapa solo después del commit.
@@ -30,13 +32,17 @@ Etapas de la CLI: `descargar → estados → ajustar → hipotesis → actuarial
 - [x] **E1.1** Descarga idempotente de injuries, rosters semanales y contratos a `datos/crudos/`, con registro de filas por temporada · `feat(datos): download nflverse injuries, rosters and contracts`
   - Hecha cuando `make datos` dos veces seguidas descarga solo la primera vez.
   - Resultado: 15 MB en unos 15 s. Injuries tiene 76,469 filas, rosters semanales 593,677 y contratos 53,513.
-- [ ] **E1.2** EDA de códigos: `status` del roster contra designación del reporte, cobertura por temporada y semanas de descanso. La regla de estados queda escrita en `docs/estados.md` y se cierra esa decisión abierta en specs · `docs(estados): document roster codes and state rule`
+- [x] **E1.2** EDA de códigos: `status` del roster contra designación del reporte, cobertura por temporada y semanas de descanso. La regla de estados queda escrita en `docs/estados.md` y se cierra esa decisión abierta en specs · `docs(estados): document roster codes and state rule`
   - Hecha cuando cada código observado tiene un estado asignado y justificado.
-  - Pistas de E1.1:
-    - Los rosters semanales saltan de unas 32 mil filas por temporada a unas 51 mil en 2017; hay que revisar qué estatus empiezan a aparecer ese año.
-    - `season` en injuries viene como flotante.
+  - Resultado:
+    - La muestra empieza en 2016, porque antes cambian Probable, las filas de descanso y los códigos de traspaso.
+    - R son los subcódigos médicos; lo administrativo (COVID, suspensión) censura la cadena.
+    - Salir del roster es X, y si el jugador vuelve a firmar empieza una cadena nueva.
+    - Evidencia en `codigo/scripts/eda_estados.py`.
 - [ ] **E1.3** `lesiones/estados.py`: tabla jugador-semana → estado con grupo de posición · `feat(estados): build player-week state table`
   - Hecha cuando `datos/procesados/estados.parquet` existe y la tabla de frecuencias por estado y temporada tiene sentido.
+  - Agrega `schedules` (`nflreadpy.load_schedules`) a la descarga. El paso son las semanas con partido del equipo, porque en 2020 cuatro equipos tienen filas en su semana sin partido.
+  - Debe registrar qué fracción de designaciones del reporte encuentra su fila de roster, y cuántas cadenas terminan en X contra censura.
 
 ## F2 · Cadena de Markov (31 oct a 2 nov)
 

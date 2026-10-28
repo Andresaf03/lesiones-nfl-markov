@@ -72,8 +72,11 @@ uv run --project codigo python -m estocastico ajustar
 ```
 .
 ├── specs.md, PLAN.md, Makefile
-├── docs/opciones.md          comparativa de opciones de proyecto
+├── docs/
+│   ├── opciones.md           ranking de opciones de proyecto
+│   └── estados.md            regla de estados y su evidencia
 ├── codigo/                   proyecto uv (Python 3.12)
+│   ├── scripts/              análisis sueltos (EDA de estados)
 │   └── src/estocastico/
 │       ├── __main__.py       CLI por etapas
 │       ├── config.py         rutas, temporadas, estados, semilla

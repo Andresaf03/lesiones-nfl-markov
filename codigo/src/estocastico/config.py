@@ -58,7 +58,8 @@ class Estados:
 
 @dataclass(frozen=True)
 class Muestra:
-    entrenamiento: tuple[int, ...] = tuple(range(2012, 2024))
+    # Desde 2016: antes cambian "Probable", las filas de descanso y los códigos (docs/estados.md).
+    entrenamiento: tuple[int, ...] = tuple(range(2016, 2024))
     prueba: tuple[int, ...] = (2024, 2025)
     tipo_juego: str = "REG"
     # 16 juegos y 17 semanas hasta 2020; 17 juegos y 18 semanas desde 2021.

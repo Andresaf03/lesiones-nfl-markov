@@ -1,13 +1,14 @@
 """Etapa `estados`: tabla jugador-semana → estado.
 
-Regla preliminar (specs.md, sección 3), a confirmar con el EDA de F1:
-    R  roster en reserva por lesión (IR, PUP)
+Regla y evidencia en docs/estados.md (E1.2). En resumen:
+    R  reserva por lesión: RES 2016-2019, PUP, RSN; desde 2020 RES R01/R48/R04/R05
     F  reporte de lesiones con Out
     L  reporte con Questionable o Doubtful
-    S  roster activo sin designación
-    X  el jugador ya no aparece en ningún roster (absorbente)
+    S  ACT o INA sin designación
+    X  sale del roster: no aparece, CUT, DEV, RET, ... (absorbente)
 Si hay varias señales en la misma semana manda R > F > L > S. Las semanas de
-descanso se omiten: `paso` numera solo semanas con juego del equipo.
+descanso se omiten: `paso` numera solo semanas con juego del equipo. Ausencias
+no médicas (SUS, EXE, COVID, ...) y el fin de temporada censuran la cadena.
 
 Salida: datos/procesados/estados.parquet con columnas
     gsis_id, temporada, semana, paso, posicion, grupo_posicion, estado

@@ -70,21 +70,24 @@ Extensión objetivo: de 10 a 15 páginas más apéndice con derivaciones.
 | Reportes de lesiones | `load_injuries` | 2009 en adelante | Designación semanal (Questionable, Doubtful, Out) |
 | *Rosters* semanales | `load_rosters_weekly` | 2002 en adelante | Estatus del roster (activo, reserva, cortado) y posición |
 | Contratos | `load_contracts` | OverTheCap | Salario anual promedio para la prima |
+| Calendario | `load_schedules` | 1999 en adelante | Semanas con partido por equipo (el paso de la cadena); se agrega en E1.3 |
 
-- Muestra: temporadas regulares 2012 a 2025. Entrenamiento 2012 a 2023, prueba 2024 y 2025.
-- Descarga estimada menor a 150 MB (la red de la casa va a unos 1.5 MB/s).
+- Muestra: temporadas regulares de 2016 a 2025. Se entrena con 2016 a 2023 y se prueba con 2024 y 2025. Antes de 2016 cambian la designación Probable, las filas de las semanas de descanso y los códigos de traspaso; la justificación está en [`docs/estados.md`](docs/estados.md).
+- La descarga real fue de 15 MB.
 
-**Estados por jugador-semana** (se confirman con el EDA de la fase F1):
+**Estados por jugador-semana.** La regla completa y su evidencia están en [`docs/estados.md`](docs/estados.md). En resumen, si hay varias señales en la misma semana, manda la primera fila de la tabla:
 
-| Estado | Significado | Regla preliminar |
+| Estado | Significado | Regla |
 |---|---|---|
-| S | Disponible | En roster activo y sin designación |
-| L | Limitado | Questionable o Doubtful |
+| R | Reserva por lesión | RES (2016 a 2019), PUP o RSN; desde 2020, RES con subcódigo R01, R48, R04 o R05 |
 | F | Fuera | Out en el reporte de lesiones |
-| R | Reserva por lesión | Roster en IR o PUP |
-| X | Salida (absorbente) | Ya no aparece en el roster de la liga |
+| L | Limitado | Questionable o Doubtful |
+| S | Disponible | ACT o INA sin designación |
+| X | Salida (absorbente) | Sale del roster: no aparece, o aparece como cortado, retirado o en *practice squad* |
 
-Las semanas de descanso se saltan; la temporada termina el horizonte de cada cadena (censura a la derecha).
+- Las semanas de descanso se saltan.
+- La cadena se censura al fin de temporada y ante ausencias no médicas (suspensión, COVID, exento).
+- Si el jugador vuelve a firmar después de salir, empieza una cadena nueva.
 
 ## 4. Hipótesis
 
@@ -156,7 +159,7 @@ Todos los posteriores son conjugados, así que no hace falta MCMC ni Stan.
 | Decisión | Cuándo se cierra |
 |---|---|
 | Fecha exacta de entrega | Al confirmarla con el profesor |
-| Códigos de roster que cuentan como R (IR, PUP, NFI, suspensión) | F1 |
+| ~~Códigos de roster que cuentan como R~~ | Cerrada en E1.2: `docs/estados.md` |
 | Cómo fijar κ: Bayes empírico o elicitado | F2 |
 | Horizonte de la prima: temporada o contrato | F3 |
 | Jugadores de ejemplo para la presentación | F4 |
