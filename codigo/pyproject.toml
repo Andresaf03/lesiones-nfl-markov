@@ -1,0 +1,29 @@
+[project]
+name = "estocastico"
+version = "0.1.0"
+description = "Lesiones NFL como cadena de Markov multiestado con credibilidad bayesiana"
+requires-python = ">=3.12,<3.14"
+dependencies = [
+    "polars>=1.0",
+    "nflreadpy>=0.1.5",
+    "numpy>=2.0",
+    "scipy>=1.13",
+    "matplotlib>=3.9,<4",
+]
+
+[dependency-groups]
+dev = ["ruff>=0.6"]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/estocastico"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]

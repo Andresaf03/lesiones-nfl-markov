@@ -1,0 +1,105 @@
+\documentclass[aspectratio=169,11pt]{beamer}
+
+\usepackage{fontspec}
+\usepackage[main=spanish,es-nodecimaldot,es-noshorthands,es-tabla]{babel}
+\usepackage{booktabs}
+\usepackage{siunitx}
+\sisetup{output-decimal-marker={.},group-separator={,},group-minimum-digits=4}
+\usepackage{tikz}
+\usetikzlibrary{automata,positioning,arrows.meta}
+
+% Figuras y tablas generadas por `make figuras`
+\graphicspath{{../resultados/figuras/}}
+\newcommand{\tabla}[1]{\input{../resultados/tablas/#1}}
+
+\input{../documento/macros}
+
+% Tema sobrio con el tema base de Beamer (metropolis no está en TinyTeX)
+\definecolor{tinta}{HTML}{1F2A37}
+\definecolor{acento}{HTML}{0B6E4F}
+\setbeamercolor{normal text}{fg=tinta}
+\setbeamercolor{structure}{fg=acento}
+\setbeamercolor{frametitle}{fg=tinta}
+\setbeamerfont{frametitle}{series=\bfseries}
+\setbeamertemplate{navigation symbols}{}
+\setbeamertemplate{footline}[frame number]
+\setbeamertemplate{itemize items}{\textbullet}
+
+\title{¿Cuánto vale la disponibilidad de un jugador?}
+\subtitle{Lesiones en la NFL como cadena de Markov multiestado}
+\author{Andrés Álvarez Flores}
+\institute{Procesos Estocásticos · ITAM}
+\date{\today}
+
+% Tiempos por lámina en guion.md (total 20 min).
+
+\begin{document}
+
+\begin{frame}
+  \titlepage
+\end{frame}
+
+\begin{frame}{El problema}
+  \pendiente{Un jugador, su salario y la pregunta: ¿cuántas semanas lo vamos a tener?}
+\end{frame}
+
+\begin{frame}{Cómo se hace hoy}
+  \pendiente{Porcentaje de juegos jugados y la etiqueta \emph{injury prone}; qué le falta.}
+\end{frame}
+
+\begin{frame}{Pregunta y propuesta}
+  \pendiente{Una lámina: pregunta, cadena actuarial, credibilidad bayesiana, prima.}
+\end{frame}
+
+\begin{frame}{Datos}
+  \pendiente{nflverse: reportes de lesiones, rosters semanales, contratos; muestra 2012 a 2025.}
+\end{frame}
+
+\begin{frame}{Los estados}
+  \centering
+  \resizebox{\linewidth}{!}{\input{../documento/tikz/cadena_estados}}
+\end{frame}
+
+\begin{frame}{Hipótesis}
+  \pendiente{H1 a H5 en una línea cada una.}
+\end{frame}
+
+\begin{frame}{M1 y M2: la cadena y la credibilidad}
+  \pendiente{$\mP$, previa $\Dir(\kappa\, p_{\text{liga}})$ y el factor $Z = n/(n+\kappa)$.}
+\end{frame}
+
+\begin{frame}{M3: fragilidad Poisson-Gamma}
+  \pendiente{$N_j \sim \Pois(\lambda_j e_j)$, $\lambda_j \sim \Gam(a_g, b_g)$; propensión contra suerte.}
+\end{frame}
+
+\begin{frame}{Resultados: matrices por posición}
+  \pendiente{matrices\_posicion.pdf}
+\end{frame}
+
+\begin{frame}{Resultados: semanas esperadas}
+  \pendiente{semanas\_esperadas.pdf}
+\end{frame}
+
+\begin{frame}{La prima del seguro}
+  \pendiente{prima\_posterior.pdf y tabla de primas.}
+\end{frame}
+
+\begin{frame}{Validación}
+  \pendiente{M0 contra M2+M3 en 2024 y 2025.}
+\end{frame}
+
+\begin{frame}{Limitaciones}
+  \pendiente{Reportes, no diagnósticos; reglas de IR; supuesto de Markov.}
+\end{frame}
+
+\begin{frame}{Conclusiones y propuesta}
+  \pendiente{Qué cambia frente al porcentaje de juegos jugados.}
+\end{frame}
+
+\appendix
+
+\begin{frame}{Respaldo: derivaciones}
+  \pendiente{Primer paso, matriz fundamental, conjugados.}
+\end{frame}
+
+\end{document}

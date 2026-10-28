@@ -1,0 +1,16 @@
+# Python
+.venv/
+__pycache__/
+*.py[cod]
+.ruff_cache/
+.pytest_cache/
+
+# Datos: se regeneran con `make datos`
+datos/
+
+# LaTeX: latexmk escribe todo en build/
+build/
+*.synctex.gz
+
+# Sistema
+.DS_Store

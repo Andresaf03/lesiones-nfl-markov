@@ -1,0 +1,20 @@
+\section{Fuentes de información}\label{sec:fuentes}
+
+% Qué contar:
+%  - nflverse vía nflreadpy: reportes de lesiones (desde 2009), rosters
+%    semanales (desde 2002) y contratos (OverTheCap).
+%  - Muestra: temporada regular 2012 a 2025; entrenamiento hasta 2023.
+%  - Limpieza: semanas de descanso, cambios de equipo, códigos de roster.
+%  - Definición de estados y tabla de frecuencias por estado (sale de F1).
+%  - Limitación: son reportes de equipo, no diagnósticos médicos.
+
+\pendiente{Redactar en F5 con la tabla de frecuencias de F1.}
+
+\begin{figure}[ht]
+  \centering
+  \input{tikz/cadena_estados}
+  \caption{Estados de la cadena: $\estS$ disponible, $\estL$ limitado, $\estF$ fuera,
+    $\estR$ reserva por lesión y $\estX$ salida (absorbente). Las flechas punteadas
+    llevan a $\estX$; se omiten los lazos $p_{ii}$.}
+  \label{fig:cadena}
+\end{figure}

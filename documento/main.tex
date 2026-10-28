@@ -1,0 +1,57 @@
+\documentclass[11pt,letterpaper]{article}
+
+\usepackage[letterpaper,margin=2.5cm]{geometry}
+\usepackage{fontspec}
+\usepackage{amsmath}
+\usepackage{amsthm}
+\usepackage{unicode-math}
+\usepackage[main=spanish,english,es-nodecimaldot,es-noshorthands,es-lcroman,es-tabla]{babel}
+\usepackage{csquotes}
+\usepackage{microtype}
+\usepackage{xcolor}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage[font=small,labelfont=bf]{caption}
+\usepackage{siunitx}
+\sisetup{output-decimal-marker={.},group-separator={,},group-minimum-digits=4}
+\usepackage{tikz}
+\usetikzlibrary{automata,positioning,arrows.meta}
+\usepackage[backend=biber,style=apa,sorting=nyt]{biblatex}
+\addbibresource{referencias.bib}
+\usepackage[hidelinks,unicode]{hyperref}
+\usepackage[spanish]{cleveref}
+
+% Figuras y tablas generadas por `make figuras`
+\graphicspath{{../resultados/figuras/}}
+\newcommand{\tabla}[1]{\input{../resultados/tablas/#1}}
+
+\input{macros}
+
+\title{Lesiones en la NFL como modelo multiestado:\\
+  disponibilidad esperada y prima de un seguro de salario}
+\author{Andrés Álvarez Flores\\[2pt]\small Procesos Estocásticos, ITAM}
+\date{\today}
+
+\begin{document}
+
+\maketitle
+
+\begin{abstract}
+  \pendiente{Resumen de unas 150 palabras al cerrar F5.}
+\end{abstract}
+
+\input{secciones/01_problema}
+\input{secciones/02_hipotesis}
+\input{secciones/03_fuentes}
+\input{secciones/04_modelos_disponibles}
+\input{secciones/05_modelos_implementados}
+\input{secciones/06_propuesta_conclusiones}
+
+\appendix
+\input{secciones/apendice}
+
+% Quitar \nocite{*} en F5, cuando el texto ya cite cada referencia.
+\nocite{*}
+\printbibliography[title={Referencias}]
+
+\end{document}

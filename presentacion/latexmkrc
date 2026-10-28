@@ -1,0 +1,5 @@
+# LuaLaTeX; todo lo generado va a build/.
+$pdf_mode = 4;
+$lualatex = 'lualatex -interaction=nonstopmode -file-line-error %O %S';
+$out_dir = 'build';
+@default_files = ('main.tex');

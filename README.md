@@ -1,0 +1,100 @@
+# Lesiones en la NFL como modelo multiestado
+
+Proyecto final de Procesos Estocásticos (ITAM, otoño 2026). La pregunta es cuántas semanas podemos esperar que un jugador esté disponible y cuánto costaría asegurar su salario contra lesión.
+
+Lo usual es mirar el porcentaje de juegos jugados. Aquí la disponibilidad semanal se modela como una cadena de Markov con los estados de un modelo actuarial de incapacidad. La incertidumbre se maneja con credibilidad bayesiana por posición y con una fragilidad Poisson-Gamma por jugador.
+
+- Especificación completa: [`specs.md`](specs.md)
+- Calendario por fases: [`PLAN.md`](PLAN.md)
+- Opciones evaluadas antes de elegir: [`docs/opciones.md`](docs/opciones.md)
+
+## Estados
+
+```mermaid
+stateDiagram-v2
+    direction LR
+    S: S disponible
+    L: L limitado
+    F: F fuera
+    R: R reserva (IR)
+    X: X salida
+    S --> L
+    L --> S
+    L --> F
+    F --> L
+    S --> F
+    F --> R
+    R --> S
+    S --> X
+    L --> X
+    F --> X
+    R --> X
+```
+
+## Flujo
+
+```mermaid
+flowchart LR
+    A[descargar<br/>nflreadpy] --> B[estados<br/>jugador-semana]
+    B --> C[ajustar<br/>M1 M2 M3]
+    C --> D[hipotesis<br/>H1 a H5]
+    C --> E[actuarial<br/>semanas y prima]
+    C --> F[validar<br/>2024 y 2025]
+    D --> G[figuras y tablas]
+    E --> G
+    F --> G
+    G --> H[documento/]
+    G --> I[presentacion/]
+```
+
+Cada etapa lee y escribe Parquet en `datos/`. Las figuras (PDF) y tablas (`.tex`) van a `resultados/`, y de ahí las toman el documento y la presentación. Ninguna cifra se escribe a mano.
+
+## Cómo correrlo
+
+Requiere uv y una distribución de LaTeX con latexmk y biber.
+
+```bash
+make instalar
+```
+
+```bash
+make todo
+```
+
+`make ayuda` lista los objetivos sueltos (`datos`, `estados`, `modelos`, `figuras`, `documento`, `presentacion`, `limpiar`). Cada etapa también corre sola:
+
+```bash
+uv run --project codigo python -m estocastico ajustar
+```
+
+## Estructura
+
+```
+.
+├── specs.md, PLAN.md, Makefile
+├── docs/opciones.md          comparativa de opciones de proyecto
+├── codigo/                   proyecto uv (Python 3.12)
+│   └── src/estocastico/
+│       ├── __main__.py       CLI por etapas
+│       ├── config.py         rutas, temporadas, estados, semilla
+│       ├── nucleo/           matemática genérica: markov, bayes, poisson
+│       └── lesiones/         aplicación NFL: descarga ... figuras
+├── datos/                    crudos, intermedios, procesados (no se versiona)
+├── resultados/               figuras/ y tablas/ (sí se versiona)
+├── documento/                LaTeX: main.tex, secciones/, tikz/, referencias.bib
+└── presentacion/             Beamer: main.tex, guion.md
+```
+
+`nucleo/` no sabe nada de la NFL. Si se cambia de proyecto, se reemplaza `lesiones/` y lo demás queda igual.
+
+## Entregables
+
+| Entregable | Archivo |
+|---|---|
+| Código | `codigo/` (corre con `make codigo`) |
+| Texto | `documento/build/main.pdf` |
+| Presentación (20 min) | `presentacion/build/main.pdf` y `presentacion/guion.md` |
+
+## Estado
+
+Andamiaje listo (F0). Los módulos son *stubs*: cada etapa avisa en qué fase se implementa. Ver [`PLAN.md`](PLAN.md).

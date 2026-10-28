@@ -1,0 +1,51 @@
+# Flujo completo del proyecto. Cada objetivo llama a una etapa de la CLI
+# (`python -m estocastico <etapa>`) o compila un PDF con latexmk.
+
+CLI := uv run --project codigo python -m estocastico
+
+.PHONY: ayuda instalar datos estados modelos figuras codigo documento presentacion todo limpiar
+
+ayuda:
+	@echo "make instalar      crea el entorno de codigo/ con uv"
+	@echo "make datos         descarga nflverse a datos/crudos"
+	@echo "make estados       construye jugador-semana -> estado"
+	@echo "make modelos       ajuste, hipotesis, actuarial y validacion"
+	@echo "make figuras       figuras y tablas en resultados/"
+	@echo "make codigo        todas las etapas de codigo en orden"
+	@echo "make documento     compila documento/build/main.pdf"
+	@echo "make presentacion  compila presentacion/build/main.pdf"
+	@echo "make todo          codigo + documento + presentacion"
+	@echo "make limpiar       borra auxiliares de LaTeX"
+
+instalar:
+	cd codigo && uv sync
+
+datos:
+	$(CLI) descargar
+
+estados:
+	$(CLI) estados
+
+modelos:
+	$(CLI) ajustar
+	$(CLI) hipotesis
+	$(CLI) actuarial
+	$(CLI) validar
+
+figuras:
+	$(CLI) figuras
+
+codigo:
+	$(CLI) todo
+
+documento:
+	cd documento && latexmk
+
+presentacion:
+	cd presentacion && latexmk
+
+todo: codigo documento presentacion
+
+limpiar:
+	cd documento && latexmk -C
+	cd presentacion && latexmk -C

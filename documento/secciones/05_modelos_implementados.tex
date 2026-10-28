@@ -1,0 +1,26 @@
+\section{Modelos implementados}\label{sec:modelos}
+
+\subsection{M0: porcentaje de semanas disponibles}
+\pendiente{Definición; es la línea base.}
+
+\subsection{M1: cadena de Markov homogénea}
+% Matriz \mP, estimador p_ij = n_ij / n_i, descomposición canónica [[Q, R], [0, I]],
+% matriz fundamental \mN = (\mI - \mQ)^{-1}, tiempos de primer paso.
+\pendiente{Estimación y análisis de la cadena.}
+
+\subsection{M2: credibilidad bayesiana por posición}
+% Previa Dirichlet(κ p_liga), posterior conjugado, factor Z = n / (n + κ).
+\pendiente{Previa, posterior y elección de $\kappa$.}
+
+\subsection{M3: fragilidad Poisson-Gamma}
+% N_j ~ Poisson(λ_j e_j), λ_j ~ Gamma(a_g, b_g); posterior y predictiva binomial negativa.
+\pendiente{Modelo, posterior y conexión con la cadena.}
+
+\subsection{Resultados}
+% Figuras: matrices_posicion.pdf, semanas_esperadas.pdf, credibilidad.pdf, fragilidad.pdf
+% Tablas: \tabla{hipotesis}, \tabla{primas}
+\pendiente{Resultados de H1 a H4, semanas esperadas y primas (F4).}
+
+\subsection{Validación}
+% \tabla{validacion}: M0 contra M2+M3 en 2024 y 2025 (H5).
+\pendiente{Validación fuera de muestra (F4).}

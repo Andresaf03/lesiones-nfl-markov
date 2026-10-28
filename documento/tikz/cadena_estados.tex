@@ -1,0 +1,29 @@
+% Diagrama de la cadena multiestado; lo usan documento/ y presentacion/.
+% Requiere \usetikzlibrary{automata,positioning,arrows.meta} y macros.tex.
+% Se omiten los lazos p_ii y las transiciones raras para que se lea.
+\begin{tikzpicture}[
+    >=Stealth, auto, node distance=18mm,
+    every state/.style={minimum size=10mm, inner sep=1pt, thick},
+    salida/.style={->, dashed, gray},
+  ]
+  \node[state]                        (S) {$\estS$};
+  \node[state, right=of S]            (L) {$\estL$};
+  \node[state, right=of L]            (F) {$\estF$};
+  \node[state, right=of F]            (R) {$\estR$};
+  \node[state, accepting, right=of R] (X) {$\estX$};
+
+  \path[->]
+    (S) edge[bend left=15]  (L)
+    (L) edge[bend left=15]  (S)
+    (L) edge[bend left=15]  (F)
+    (F) edge[bend left=15]  (L)
+    (F) edge                (R)
+    (S) edge[bend left=40]  (F)
+    (R) edge[bend right=50] (S);
+
+  \path[salida]
+    (R) edge                (X)
+    (F) edge[bend right=30] (X)
+    (L) edge[bend right=35] (X)
+    (S) edge[bend right=40] (X);
+\end{tikzpicture}
