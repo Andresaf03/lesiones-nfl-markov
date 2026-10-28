@@ -27,10 +27,14 @@ Etapas de la CLI: `descargar → estados → ajustar → hipotesis → actuarial
 
 ## F1 · Datos y estados (29 a 30 oct)
 
-- [ ] **E1.1** Descarga idempotente de injuries, rosters semanales y contratos a `datos/crudos/`, con registro de filas por temporada · `feat(datos): download nflverse injuries, rosters and contracts`
+- [x] **E1.1** Descarga idempotente de injuries, rosters semanales y contratos a `datos/crudos/`, con registro de filas por temporada · `feat(datos): download nflverse injuries, rosters and contracts`
   - Hecha cuando `make datos` dos veces seguidas descarga solo la primera vez.
+  - Resultado: 15 MB en unos 15 s. Injuries tiene 76,469 filas, rosters semanales 593,677 y contratos 53,513.
 - [ ] **E1.2** EDA de códigos: `status` del roster contra designación del reporte, cobertura por temporada y semanas de descanso. La regla de estados queda escrita en `docs/estados.md` y se cierra esa decisión abierta en specs · `docs(estados): document roster codes and state rule`
   - Hecha cuando cada código observado tiene un estado asignado y justificado.
+  - Pistas de E1.1:
+    - Los rosters semanales saltan de unas 32 mil filas por temporada a unas 51 mil en 2017; hay que revisar qué estatus empiezan a aparecer ese año.
+    - `season` en injuries viene como flotante.
 - [ ] **E1.3** `lesiones/estados.py`: tabla jugador-semana → estado con grupo de posición · `feat(estados): build player-week state table`
   - Hecha cuando `datos/procesados/estados.parquet` existe y la tabla de frecuencias por estado y temporada tiene sentido.
 

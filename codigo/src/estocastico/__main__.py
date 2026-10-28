@@ -70,6 +70,9 @@ def main(argv: list[str] | None = None) -> int:
         except NotImplementedError as pendiente:
             log.error("Etapa '%s' pendiente (%s)", etapa.nombre, pendiente)
             return 2
+        except Exception:
+            log.exception("Etapa '%s' falló", etapa.nombre)
+            return 1
     return 0
 
 
