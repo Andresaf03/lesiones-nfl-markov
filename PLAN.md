@@ -59,8 +59,23 @@ Etapas de la CLI: `descargar → estados → ajustar → hipotesis → actuarial
     - Ejercicios 14, 19, 23, 28, 32 y 33 del cuaderno, con respuesta exacta.
     - Bordes: huecos en la secuencia, estados desconocidos, filas sin datos, P no estocástica, absorbente falso, I − Q singular y partición incompleta de estados.
   - El orden 2 y la homogeneidad (H1, H2) quedan para E2.4.
-- [ ] **E2.2** `nucleo/bayes.py`: Dirichlet-multinomial, credibilidad y κ por Bayes empírico · `feat(bayes): dirichlet credibility and empirical kappa`
+- [x] **E2.2** `nucleo/bayes.py`: Dirichlet-multinomial, credibilidad y κ por Bayes empírico · `feat(bayes): dirichlet credibility and empirical kappa`
+  - Resultado:
+    - Además de la previa, el posterior y la media, incluye intervalos exactos (la marginal de una Dirichlet es una Beta) y muestras del posterior.
+    - 9 pruebas nuevas, 25 en total.
+    - Con datos simulados con κ = 50, el estimador recupera 46.2.
+  - Prueba con los datos de entrenamiento, con κ por fila de origen:
+
+    | Fila | κ | Z |
+    |---|---|---|
+    | S | 321 | 0.96 a 0.99 |
+    | L | 2,996 | 0.03 a 0.40 |
+    | F | 944 | 0.04 a 0.53 |
+    | R | 4,601 | 0.13 a 0.52 |
+
+    En la fila S las posiciones difieren de verdad; en L, F y R se parecen a la liga y la credibilidad las encoge.
 - [ ] **E2.3** Ajuste de M1 agrupado y M2 por posición · `feat(ajuste): fit pooled and position chains`
+  - Usar un κ por fila de origen, no uno global: los datos de E2.2 muestran escalas muy distintas.
 - [ ] **E2.4** H1 (orden), H2 (homogeneidad) y H3 (permanencias geométricas) · `feat(hipotesis): test markov order, homogeneity and sojourns`
   - Hecha cuando hay matrices P por posición con intervalos y las tres pruebas tienen estadístico, valor p e interpretación.
 

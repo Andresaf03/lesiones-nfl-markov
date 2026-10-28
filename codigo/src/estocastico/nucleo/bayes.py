@@ -8,6 +8,8 @@ fórmula de credibilidad de Bühlmann (1967). κ grande confía en la referencia
 Gamma-Poisson: si N ~ Poisson(λ e) y λ ~ Gamma(a, b), entonces
 λ | N = n ~ Gamma(a + n, b + e) y la predictiva de N es binomial negativa
 (Greenwood y Yule, 1920).
+
+Ninguna función modifica sus argumentos.
 """
 
 from __future__ import annotations
@@ -15,33 +17,107 @@ from __future__ import annotations
 from collections.abc import Sequence
 
 import numpy as np
+from scipy.optimize import minimize_scalar
+from scipy.special import gammaln
+from scipy.stats import beta
 
 from estocastico.nucleo import Matriz, Vector
 
+# Búsqueda de κ por Bayes empírico, en escala logarítmica.
+KAPPA_MINIMO = 1e-2
+KAPPA_MAXIMO = 1e6
+
+
+def _validar_referencia(p_referencia: Matriz) -> None:
+    filas = p_referencia[~np.isnan(p_referencia).any(axis=1)]
+    if (filas < 0).any() or not np.allclose(filas.sum(axis=1), 1.0, atol=1e-6):
+        raise ValueError("cada fila de p_ref con datos debe ser una distribución")
+
 
 def previa_credibilidad(p_referencia: Matriz, kappa: float) -> Matriz:
-    """α = κ · p_ref, fila por fila."""
-    raise NotImplementedError("F2: previa de credibilidad")
+    """α = κ · p_ref, fila por fila. Las filas sin datos (NaN) quedan en cero."""
+    if kappa <= 0:
+        raise ValueError("κ debe ser positivo")
+    _validar_referencia(p_referencia)
+    return np.nan_to_num(kappa * p_referencia, nan=0.0)
 
 
 def posterior_dirichlet(alpha_previa: Matriz, conteos: Matriz) -> Matriz:
-    """α_post = α_previa + n, fila por fila (devuelve una matriz nueva)."""
-    raise NotImplementedError("F2: posterior Dirichlet")
+    """α_post = α_previa + n, fila por fila."""
+    if alpha_previa.shape != conteos.shape:
+        raise ValueError(f"formas distintas: α {alpha_previa.shape}, n {conteos.shape}")
+    if (alpha_previa < 0).any() or (conteos < 0).any():
+        raise ValueError("α y los conteos no pueden ser negativos")
+    return alpha_previa + conteos
 
 
 def media_dirichlet(alpha: Matriz) -> Matriz:
-    """E[p_ij] = α_ij / Σ_k α_ik."""
-    raise NotImplementedError("F2: media Dirichlet")
+    """E[p_ij] = α_ij / α_i0 con α_i0 = Σ_k α_ik; filas con α_i0 = 0 quedan en NaN."""
+    totales = alpha.sum(axis=1, keepdims=True)
+    with np.errstate(invalid="ignore", divide="ignore"):
+        return np.where(totales > 0, alpha / totales, np.nan)
+
+
+def intervalos_dirichlet(alpha: Matriz, nivel: float = 0.9) -> tuple[Matriz, Matriz]:
+    """Intervalo de credibilidad de cada p_ij.
+
+    La marginal de una Dirichlet es p_ij ~ Beta(α_ij, α_i0 − α_ij), así que el
+    intervalo es exacto, sin simular.
+    """
+    if not 0 < nivel < 1:
+        raise ValueError("el nivel debe estar entre 0 y 1")
+    resto = alpha.sum(axis=1, keepdims=True) - alpha
+    cola = (1 - nivel) / 2
+    with np.errstate(invalid="ignore"):
+        return beta.ppf(cola, alpha, resto), beta.ppf(1 - cola, alpha, resto)
 
 
 def factor_credibilidad(n: float, kappa: float) -> float:
-    """Z = n / (n + κ)."""
-    raise NotImplementedError("F2: factor de credibilidad")
+    """Z = n / (n + κ): el peso que la media posterior le da a los datos del grupo."""
+    if n < 0 or kappa <= 0:
+        raise ValueError("n debe ser no negativo y κ positivo")
+    return n / (n + kappa)
+
+
+def log_verosimilitud_marginal(
+    kappa: float, conteos_por_grupo: Sequence[Matriz], p_referencia: Matriz
+) -> float:
+    """log P(datos | κ) de la Dirichlet-multinomial, sin el coeficiente multinomial.
+
+    Por fila con conteos n (total N) y α = κ·p:
+        log Γ(κ) − log Γ(κ + N) + Σ_j [log Γ(α_j + n_j) − log Γ(α_j)]
+    Las filas sin observaciones no aportan.
+    """
+    total = 0.0
+    for conteos in conteos_por_grupo:
+        for fila_n, fila_p in zip(conteos, p_referencia, strict=True):
+            observados = fila_n.sum()
+            if observados == 0:
+                continue
+            soporte = fila_p > 0
+            if (fila_n[~soporte] > 0).any():
+                raise ValueError("hay conteos en transiciones con probabilidad de referencia 0")
+            a = kappa * fila_p[soporte]
+            total += gammaln(kappa) - gammaln(kappa + observados)
+            total += (gammaln(a + fila_n[soporte]) - gammaln(a)).sum()
+    return float(total)
 
 
 def estimar_kappa(conteos_por_grupo: Sequence[Matriz], p_referencia: Matriz) -> float:
-    """κ por Bayes empírico: maximiza la verosimilitud marginal Dirichlet-multinomial."""
-    raise NotImplementedError("F2: κ por Bayes empírico")
+    """κ por Bayes empírico: el que maximiza la verosimilitud marginal de los grupos.
+
+    Si los grupos no difieren de la referencia más de lo que daría el azar, el
+    óptimo se va al tope KAPPA_MAXIMO (todo se encoge a la referencia).
+    """
+    _validar_referencia(p_referencia)
+    resultado = minimize_scalar(
+        lambda log_k: -log_verosimilitud_marginal(np.exp(log_k), conteos_por_grupo, p_referencia),
+        bounds=(np.log(KAPPA_MINIMO), np.log(KAPPA_MAXIMO)),
+        method="bounded",
+    )
+    if not resultado.success:
+        raise RuntimeError(f"no convergió la búsqueda de κ: {resultado.message}")
+    return float(np.exp(resultado.x))
 
 
 def muestrear_matrices(
@@ -49,16 +125,28 @@ def muestrear_matrices(
 ) -> np.ndarray:
     """n matrices de transición del posterior; forma (n, m, m).
 
-    Las filas absorbentes quedan fijas en el vector canónico e_a.
+    Cada fila transitoria es Dirichlet(α_i) sobre su soporte (α_ij > 0); las
+    entradas fuera del soporte quedan en 0. Las filas absorbentes quedan fijas
+    en el vector canónico e_a.
     """
-    raise NotImplementedError("F3: muestras del posterior")
+    m = alpha.shape[0]
+    muestras = np.zeros((n, m, m))
+    for i in range(m):
+        if i in absorbentes:
+            muestras[:, i, i] = 1.0
+            continue
+        soporte = alpha[i] > 0
+        if not soporte.any():
+            raise ValueError(f"la fila {i} no tiene α positivo y no es absorbente")
+        muestras[:, i, soporte] = rng.dirichlet(alpha[i, soporte], size=n)
+    return muestras
 
 
 def posterior_gamma(a: float, b: float, conteo: float, exposicion: float) -> tuple[float, float]:
     """(a + n, b + e)."""
-    raise NotImplementedError("F3: posterior Gamma")
+    raise NotImplementedError("E3.1: posterior Gamma")
 
 
 def ajustar_gamma_momentos(conteos: Vector, exposiciones: Vector) -> tuple[float, float]:
     """(a, b) de la previa Gamma por método de momentos sobre tasas n_j / e_j."""
-    raise NotImplementedError("F3: previa Gamma por momentos")
+    raise NotImplementedError("E3.1: previa Gamma por momentos")
