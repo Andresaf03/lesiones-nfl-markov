@@ -5,6 +5,7 @@ de la muestra, no se vuelve a bajar (la red es lenta). Para forzar una
 descarga basta con borrar el archivo. Tablas:
     injuries        nflreadpy.load_injuries(temporadas)        desde 2009
     rosters_weekly  nflreadpy.load_rosters_weekly(temporadas)  desde 2002
+    schedules       nflreadpy.load_schedules(temporadas)       desde 1999
     contracts       nflreadpy.load_contracts()                 OverTheCap, sin filtro
 """
 
@@ -28,10 +29,11 @@ CARGADORES: MappingProxyType[str, Cargador] = MappingProxyType(
     {
         "injuries": lambda temporadas: nfl.load_injuries(list(temporadas)),
         "rosters_weekly": lambda temporadas: nfl.load_rosters_weekly(list(temporadas)),
+        "schedules": lambda temporadas: nfl.load_schedules(list(temporadas)),
         "contracts": lambda _temporadas: nfl.load_contracts(),
     }
 )
-POR_TEMPORADA: frozenset[str] = frozenset({"injuries", "rosters_weekly"})
+POR_TEMPORADA: frozenset[str] = frozenset({"injuries", "rosters_weekly", "schedules"})
 
 
 def temporadas_en(tabla: pl.DataFrame | pl.LazyFrame) -> frozenset[int]:
@@ -82,7 +84,7 @@ def descargar(nombre: str, temporadas: tuple[int, ...]) -> pl.DataFrame:
 
 
 def ejecutar(config: Config) -> None:
-    temporadas = config.muestra.todas
+    temporadas = config.muestra.descarga
     for nombre in CARGADORES:
         ruta = config.rutas.crudos / f"{nombre}.parquet"
         if esta_al_dia(nombre, ruta, temporadas):

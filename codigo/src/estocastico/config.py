@@ -58,9 +58,14 @@ class Estados:
 
 @dataclass(frozen=True)
 class Muestra:
-    # Desde 2016: antes cambian "Probable", las filas de descanso y los códigos (docs/estados.md).
-    entrenamiento: tuple[int, ...] = tuple(range(2016, 2024))
+    # Desde 2017 y sin 2020 (docs/estados.md): antes de 2016 cambian "Probable", las
+    # filas de descanso y los códigos; 2016 trae la semana 1 inflada y en 2020 los
+    # subcódigos de reserva empiezan en la semana 8.
+    entrenamiento: tuple[int, ...] = (2017, 2018, 2019, 2021, 2022, 2023)
     prueba: tuple[int, ...] = (2024, 2025)
+    # Se bajan también las temporadas excluidas: el EDA de docs/estados.md las usa
+    # como evidencia de por qué quedan fuera.
+    descarga: tuple[int, ...] = tuple(range(2012, 2026))
     tipo_juego: str = "REG"
     # 16 juegos y 17 semanas hasta 2020; 17 juegos y 18 semanas desde 2021.
     juegos_desde_2021: int = 17

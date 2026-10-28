@@ -72,14 +72,19 @@ Extensión objetivo: de 10 a 15 páginas más apéndice con derivaciones.
 | Contratos | `load_contracts` | OverTheCap | Salario anual promedio para la prima |
 | Calendario | `load_schedules` | 1999 en adelante | Semanas con partido por equipo (el paso de la cadena); se agrega en E1.3 |
 
-- Muestra: temporadas regulares de 2016 a 2025. Se entrena con 2016 a 2023 y se prueba con 2024 y 2025. Antes de 2016 cambian la designación Probable, las filas de las semanas de descanso y los códigos de traspaso; la justificación está en [`docs/estados.md`](docs/estados.md).
+- Muestra: temporadas regulares de 2017 a 2019 y de 2021 a 2025. Se entrena con 2017–2019 y 2021–2023 y se prueba con 2024 y 2025. Quedan fuera:
+  - antes de 2016, porque cambian Probable, las filas de descanso y los códigos;
+  - 2016, porque su semana 1 viene inflada;
+  - 2020, porque no tiene subcódigos de reserva hasta la semana 8.
+
+  La justificación está en [`docs/estados.md`](docs/estados.md).
 - La descarga real fue de 15 MB.
 
 **Estados por jugador-semana.** La regla completa y su evidencia están en [`docs/estados.md`](docs/estados.md). En resumen, si hay varias señales en la misma semana, manda la primera fila de la tabla:
 
 | Estado | Significado | Regla |
 |---|---|---|
-| R | Reserva por lesión | RES (2016 a 2019), PUP o RSN; desde 2020, RES con subcódigo R01, R48, R04 o R05 |
+| R | Reserva por lesión | RES (2017 a 2019), PUP o RSN; desde 2021, RES con subcódigo R01, R48, R04 o R05 |
 | F | Fuera | Out en el reporte de lesiones |
 | L | Limitado | Questionable o Doubtful |
 | S | Disponible | ACT o INA sin designación |

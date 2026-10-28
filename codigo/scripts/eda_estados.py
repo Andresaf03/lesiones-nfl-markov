@@ -179,6 +179,46 @@ def perfil_subcodigos(rosters: pl.DataFrame) -> pl.DataFrame:
     )
 
 
+def activos_primeras_semanas(rosters: pl.DataFrame) -> pl.DataFrame:
+    """Filas ACT en las semanas 1 a 4 de 2016 a 2019: la semana 1 de 2016 sale inflada."""
+    return (
+        rosters.filter(pl.col("season").is_between(2016, 2019), pl.col("week") <= 4)
+        .filter(pl.col("status") == "ACT")
+        .pivot(
+            on="week", index="season", values="gsis_id", aggregate_function="len", sort_columns=True
+        )
+        .sort("season")
+    )
+
+
+def subcodigos_2020_por_semana(rosters: pl.DataFrame) -> pl.DataFrame:
+    """Subcódigos de RES en 2020 por semana: no existen antes de la semana 8."""
+    return por_temporada(
+        rosters.filter(pl.col("season") == 2020, pl.col("status") == "RES").with_columns(
+            pl.col("week").alias("season")
+        ),
+        "status_description_abbr",
+    )
+
+
+def subidas_desde_practice_squad(rosters: pl.DataFrame) -> pl.DataFrame:
+    """Semanas en ACT con DEV la semana anterior y la siguiente, por temporada.
+
+    Es el patrón de la subida temporal para un partido, que la liga permite desde 2020.
+    """
+    return (
+        una_fila_por_jugador_semana(rosters)
+        .with_columns(
+            pl.col("status").shift(1).over("season", "gsis_id").alias("antes"),
+            pl.col("status").shift(-1).over("season", "gsis_id").alias("despues"),
+        )
+        .filter(pl.col("status") == "ACT", pl.col("antes") == "DEV", pl.col("despues") == "DEV")
+        .group_by("season")
+        .len()
+        .sort("season")
+    )
+
+
 def main() -> None:
     pl.Config.set_tbl_rows(60)
     pl.Config.set_tbl_cols(20)
@@ -198,6 +238,13 @@ def main() -> None:
         "7. Fracción de filas RES con subcódigo médico": subcodigos_medicos(rosters),
         "8. Equipos con filas en todas las semanas (sin hueco de descanso)": (
             equipos_con_filas_cada_semana(rosters)
+        ),
+        "9. Filas ACT en las semanas 1 a 4, de 2016 a 2019": activos_primeras_semanas(rosters),
+        "10. Subcódigos de RES en 2020 por semana (columnas = semanas)": (
+            subcodigos_2020_por_semana(rosters)
+        ),
+        "11. Subidas de una semana desde practice squad (DEV → ACT → DEV)": (
+            subidas_desde_practice_squad(rosters)
         ),
     }
     for titulo, tabla in tablas.items():

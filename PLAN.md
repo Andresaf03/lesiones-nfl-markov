@@ -35,14 +35,22 @@ Etapas de la CLI: `descargar → estados → ajustar → hipotesis → actuarial
 - [x] **E1.2** EDA de códigos: `status` del roster contra designación del reporte, cobertura por temporada y semanas de descanso. La regla de estados queda escrita en `docs/estados.md` y se cierra esa decisión abierta en specs · `docs(estados): document roster codes and state rule`
   - Hecha cuando cada código observado tiene un estado asignado y justificado.
   - Resultado:
-    - La muestra empieza en 2016, porque antes cambian Probable, las filas de descanso y los códigos de traspaso.
+    - La muestra empieza en 2016, porque antes cambian Probable, las filas de descanso y los códigos de traspaso. E1.3 la afinó a 2017–2019 y 2021–2025.
     - R son los subcódigos médicos; lo administrativo (COVID, suspensión) censura la cadena.
     - Salir del roster es X, y si el jugador vuelve a firmar empieza una cadena nueva.
     - Evidencia en `codigo/scripts/eda_estados.py`.
-- [ ] **E1.3** `lesiones/estados.py`: tabla jugador-semana → estado con grupo de posición · `feat(estados): build player-week state table`
+- [x] **E1.3** `lesiones/estados.py`: tabla jugador-semana → estado con grupo de posición · `feat(estados): build player-week state table`
   - Hecha cuando `datos/procesados/estados.parquet` existe y la tabla de frecuencias por estado y temporada tiene sentido.
   - Agrega `schedules` (`nflreadpy.load_schedules`) a la descarga. El paso son las semanas con partido del equipo, porque en 2020 cuatro equipos tienen filas en su semana sin partido.
   - Debe registrar qué fracción de designaciones del reporte encuentra su fila de roster, y cuántas cadenas terminan en X contra censura.
+  - Resultado: 267,853 filas en 20,037 cadenas; 99.5% de las designaciones encuentran su fila.
+  - Al construir aparecieron tres anomalías y se corrigieron, con evidencia en las tablas 9 a 11 del EDA:
+    - Se sacó 2016, porque su semana 1 viene inflada.
+    - Se sacó 2020, porque no tiene subcódigos hasta la semana 8.
+    - Se excluyen las subidas temporales desde el *practice squad*.
+
+    Con eso X queda estable (248 a 331 por temporada).
+  - `validar()` rechaza la tabla si hay estados inválidos, nulos, X fuera del final o jugadores duplicados por semana. Detectó y obligó a corregir dos casos: traspasos con distinto descanso y posiciones vacías.
 
 ## F2 · Cadena de Markov (31 oct a 2 nov)
 
