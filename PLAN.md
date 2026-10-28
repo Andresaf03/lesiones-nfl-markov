@@ -1,64 +1,69 @@
 # Plan de trabajo
 
-Calendario de unas dos semanas a partir del 28 de octubre de 2026. El hackathon ISAC se entrega el 6 de noviembre, así que del 5 al 6 hay colchón. Cada fase termina con algo verificable; si una se atrasa, se recorta de las extensiones de `specs.md`, nunca del MVP.
+Este archivo manda: se sigue en orden, una etapa a la vez, y cada etapa termina en un commit. Calendario de unas dos semanas a partir del 28 de octubre de 2026; del 5 al 6 de noviembre hay colchón por el hackathon ISAC. Si algo se atrasa se recorta de las extensiones de `specs.md`, nunca del MVP.
+
+## Cómo trabajamos
+
+Cada etapa sigue el mismo ciclo:
+
+1. **Implementar** lo mínimo que cierra la etapa, nada de la siguiente.
+2. **Verificar**:
+   - correr la etapa (`make ...` o `python -m estocastico ...`);
+   - `ruff check` y `ruff format`;
+   - pruebas si la etapa las tiene (se proponen antes de escribirlas).
+3. **Revisar** el diff contra los principios de `specs.md`: resolver el problema, sentido, lógica, poder, sencillez y explicabilidad. En las etapas con lógica nueva se hace además una revisión de código.
+4. **Pulir** lo que la revisión encuentre, incluida la documentación que la etapa vuelva vieja.
+5. **Commit**: Claude marca la casilla aquí y propone los archivos y el mensaje; Andrés revisa y corre `git add` y `git commit` (en este equipo Claude no puede commitear).
+6. **Continuar** con la siguiente etapa solo después del commit.
+
+Formato del mensaje: `tipo(alcance): explicación corta`, una línea, en inglés.
 
 Etapas de la CLI: `descargar → estados → ajustar → hipotesis → actuarial → validar → figuras`.
 
-## F0 · Andamiaje (28 oct) ✅
+## F0 · Andamiaje (28 oct)
 
-- [x] Repo local, estructura y `Makefile`
-- [x] `specs.md`, `PLAN.md`, `README.md`, `docs/opciones.md`
-- [x] Módulos *stub* con la matemática en docstrings y la CLI cableada
-- [x] Documento y presentación compilan vacíos
-- [x] Confirmar proyecto tras leer `docs/opciones.md` (Lesiones NFL, 28 oct)
+- [x] **E0.1** Estructura, specs, plan, opciones, *stubs*, LaTeX y Beamer · `chore(repo): scaffold injury multistate project` (e34b5fa)
+- [x] **E0.2** Ranking de opciones, ciclo por etapas y principios · `docs(plan): rank options and define staged workflow`
 
 ## F1 · Datos y estados (29 a 30 oct)
 
-- [ ] `lesiones/descarga.py`: injuries, rosters semanales y contratos a `datos/crudos/` (idempotente)
-- [ ] EDA rápido: códigos de `status` del roster, cobertura por temporada, semanas de descanso
-- [ ] `lesiones/estados.py`: tabla jugador-semana → estado, con grupo de posición
-- [ ] Cerrar la decisión abierta sobre qué cuenta como R
-
-**Hecha cuando** `datos/procesados/estados.parquet` existe y la tabla de frecuencias por estado y temporada tiene sentido.
+- [ ] **E1.1** Descarga idempotente de injuries, rosters semanales y contratos a `datos/crudos/`, con registro de filas por temporada · `feat(datos): download nflverse injuries, rosters and contracts`
+  - Hecha cuando `make datos` dos veces seguidas descarga solo la primera vez.
+- [ ] **E1.2** EDA de códigos: `status` del roster contra designación del reporte, cobertura por temporada y semanas de descanso. La regla de estados queda escrita en `docs/estados.md` y se cierra esa decisión abierta en specs · `docs(estados): document roster codes and state rule`
+  - Hecha cuando cada código observado tiene un estado asignado y justificado.
+- [ ] **E1.3** `lesiones/estados.py`: tabla jugador-semana → estado con grupo de posición · `feat(estados): build player-week state table`
+  - Hecha cuando `datos/procesados/estados.parquet` existe y la tabla de frecuencias por estado y temporada tiene sentido.
 
 ## F2 · Cadena de Markov (31 oct a 2 nov)
 
-- [ ] `nucleo/markov.py`: conteos, MLE, P^n, absorción, primer paso
-- [ ] `nucleo/bayes.py`: Dirichlet-multinomial y κ por Bayes empírico
-- [ ] M1 agrupado y M2 por posición
-- [ ] H1 (orden), H2 (homogeneidad), H3 (permanencias geométricas)
-- [ ] Proponer pruebas de `nucleo/` con un ejercicio del cuaderno del curso (preguntar antes de escribirlas)
-
-**Hecha cuando** hay matrices P por posición con intervalos y las tres pruebas tienen estadístico y valor p.
+- [ ] **E2.1** `nucleo/markov.py` (conteos, MLE, P^n, absorción, primer paso), con pruebas sobre un ejercicio del cuaderno del curso · `feat(markov): estimate and analyze discrete chains`
+- [ ] **E2.2** `nucleo/bayes.py`: Dirichlet-multinomial, credibilidad y κ por Bayes empírico · `feat(bayes): dirichlet credibility and empirical kappa`
+- [ ] **E2.3** Ajuste de M1 agrupado y M2 por posición · `feat(ajuste): fit pooled and position chains`
+- [ ] **E2.4** H1 (orden), H2 (homogeneidad) y H3 (permanencias geométricas) · `feat(hipotesis): test markov order, homogeneity and sojourns`
+  - Hecha cuando hay matrices P por posición con intervalos y las tres pruebas tienen estadístico, valor p e interpretación.
 
 ## F3 · Fragilidad y actuarial (3 a 4 nov)
 
-- [ ] `nucleo/poisson.py`: dispersión y Poisson contra binomial negativa
-- [ ] M3 Gamma-Poisson por jugador y H4
-- [ ] `lesiones/actuarial.py`: semanas esperadas, prima pura, distribución posterior y recargo
-
-**Hecha cuando** existe la tabla de primas para 3 o 4 jugadores de ejemplo.
+- [ ] **E3.1** `nucleo/poisson.py`, M3 Gamma-Poisson por jugador y H4 · `feat(fragilidad): gamma-poisson frailty and overdispersion test`
+- [ ] **E3.2** `lesiones/actuarial.py`: semanas esperadas, prima pura, distribución posterior y recargo · `feat(actuarial): expected availability and insurance premium`
+  - Hecha cuando existe la tabla de primas para 3 o 4 jugadores de ejemplo.
 
 ## Colchón (5 a 6 nov)
 
-Hackathon ISAC. Aquí no se planea nada del proyecto.
+Hackathon ISAC. No se planea nada del proyecto.
 
 ## F4 · Validación y figuras (7 a 8 nov)
 
-- [ ] `lesiones/validacion.py`: M0 contra M2+M3 en 2024 y 2025 (H5)
-- [ ] `lesiones/figuras.py`: diagrama de la cadena, heatmaps de P por posición, curvas de semanas esperadas, distribución de la prima
-- [ ] Tablas `.tex` en `resultados/tablas/`
-
-**Hecha cuando** `make codigo` regenera todo `resultados/` desde cero.
+- [ ] **E4.1** H5: M0 contra M2+M3 en 2024 y 2025 · `feat(validacion): out-of-sample comparison against naive`
+- [ ] **E4.2** Figuras PDF y tablas `.tex` en `resultados/` · `feat(figuras): figures and latex tables`
+  - Hecha cuando `make codigo` regenera todo `resultados/` desde cero.
 
 ## F5 · Documento (9 a 11 nov)
 
-- [ ] Seis secciones redactadas en prosa
-- [ ] Apéndice con derivaciones (primer paso, matriz fundamental, conjugados)
-- [ ] Verificar cada referencia de `referencias.bib` y quitar `\nocite{*}`
+- [ ] **E5.1** Secciones i a iv (problema, hipótesis, fuentes, modelos disponibles) · `docs(documento): problem, hypotheses, sources and models`
+- [ ] **E5.2** Secciones v y vi, apéndice y resumen; verificar referencias y quitar `\nocite{*}` · `docs(documento): results, proposal and appendix`
 
 ## F6 · Presentación (11 a 12 nov)
 
-- [ ] De 14 a 16 láminas con figuras de `resultados/`
-- [ ] `guion.md` con el tiempo de cada lámina
-- [ ] Ensayo cronometrado (18 a 20 min)
+- [ ] **E6.1** Láminas con figuras de `resultados/` y `guion.md` con tiempos · `docs(presentacion): slides and script`
+- [ ] **E6.2** Ensayo cronometrado (18 a 20 min), pulido final y `make todo` desde cero · `chore(entrega): final polish`

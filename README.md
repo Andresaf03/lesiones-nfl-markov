@@ -5,8 +5,8 @@ Proyecto final de Procesos Estocásticos (ITAM, otoño 2026). La pregunta es cu�
 Lo usual es mirar el porcentaje de juegos jugados. Aquí la disponibilidad semanal se modela como una cadena de Markov con los estados de un modelo actuarial de incapacidad. La incertidumbre se maneja con credibilidad bayesiana por posición y con una fragilidad Poisson-Gamma por jugador.
 
 - Especificación completa: [`specs.md`](specs.md)
-- Calendario por fases: [`PLAN.md`](PLAN.md)
-- Opciones evaluadas antes de elegir: [`docs/opciones.md`](docs/opciones.md)
+- Plan por etapas, cada una con su commit: [`PLAN.md`](PLAN.md)
+- Ranking de opciones evaluadas: [`docs/opciones.md`](docs/opciones.md)
 
 ## Estados
 
@@ -97,4 +97,4 @@ uv run --project codigo python -m estocastico ajustar
 
 ## Estado
 
-Andamiaje listo (F0). Los módulos son *stubs*: cada etapa avisa en qué fase se implementa. Ver [`PLAN.md`](PLAN.md).
+Andamiaje listo (F0). Los módulos son *stubs*: cada etapa avisa en qué fase se implementa. El avance se marca etapa por etapa en [`PLAN.md`](PLAN.md).

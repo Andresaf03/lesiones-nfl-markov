@@ -1,14 +1,20 @@
 # Opciones de proyecto
 
-Ocho ideas evaluadas antes de elegir. Los criterios son los del curso y los nuestros: cubrir el temario (Markov y Poisson pesan 10; martingalas y browniano pesan 8), meter bayesiana, poder hacerlo solo en unas dos semanas y que no sea finanzas. Además, cada idea tiene que resolver algo que hoy se hace de una forma más burda.
+Ranking final del autor (28 de octubre de 2026). Se implementa la opción 1; las demás quedan documentadas como respaldo y como registro de por qué se eligió así.
 
-Para cada opción: el problema, cómo se hace hoy, qué haríamos, qué parte del temario usa, datos, complejidad, tiempo, riesgos y cuándo conviene elegirla. Al final hay una matriz comparativa.
+Criterios: cubrir el temario (Markov y Poisson pesan 10; martingalas y browniano pesan 8), meter bayesiana, poder hacerlo solo en unas dos semanas, no ser finanzas y resolver algo que hoy se hace de forma más burda.
 
-**Escalas.** Complejidad de 1 (cuaderno de ejercicios) a 5 (tema de posgrado). Tiempo en días efectivos de trabajo individual. Cobertura del temario: núcleo = la opción gira alrededor de ese tema; parcial = aparece en un componente; nada = no aparece.
+Para cada opción se describe el problema, cómo se hace hoy, qué haríamos, qué parte del temario usa, datos, complejidad, tiempo, riesgos y cuándo conviene. Al final hay una matriz comparativa.
+
+**Escalas.**
+
+- **Complejidad:** de 1 (cuaderno de ejercicios) a 5 (tema de posgrado).
+- **Tiempo:** días efectivos de trabajo individual.
+- **Cobertura del temario:** núcleo = la opción gira alrededor de ese tema; parcial = aparece en un componente; nada = no aparece.
 
 ---
 
-## 1. Lesiones NFL como modelo multiestado actuarial (elegida para empezar)
+## 1. Lesiones NFL como modelo multiestado actuarial (en implementación)
 
 **Problema.** ¿Cuántas semanas estará disponible un jugador y cuánto costaría asegurar su salario contra lesión?
 
@@ -16,25 +22,29 @@ Para cada opción: el problema, cómo se hace hoy, qué haríamos, qué parte de
 
 **Qué haríamos.**
 
-- Cadena semanal con cinco estados: S disponible, L limitado, F fuera, R reserva por lesión y X salida (absorbente). Es la cadena sano, lesionado, incapacitado y muerto del modelo actuarial de incapacidad (Haberman y Pitacco, 1999).
-- Las filas de la matriz tienen previa Dirichlet centrada en la liga y posterior por posición. Esto es credibilidad de Bühlmann en versión bayesiana.
+- Una cadena semanal con cinco estados: S disponible, L limitado, F fuera, R reserva por lesión y X salida (absorbente). Es la cadena sano, lesionado, incapacitado y muerto del modelo actuarial de incapacidad (Haberman y Pitacco, 1999).
+- Cada fila de la matriz tiene previa Dirichlet centrada en la liga y posterior por posición. Esto es credibilidad de Bühlmann en versión bayesiana.
 - Las lesiones por jugador son Poisson con tasa Gamma. Es el modelo de propensión a accidentes de Greenwood y Yule (1920), el origen histórico de la binomial negativa.
-- Con la cadena se calculan semanas esperadas disponibles (P^n), tiempo de regreso (primer paso), esperanza de vida en la liga (matriz fundamental) y la prima pura de un seguro de salario.
+- Con la cadena salen las semanas esperadas disponibles (P^n), el tiempo de regreso (primer paso), la esperanza de vida en la liga (matriz fundamental) y la prima pura de un seguro de salario.
 
-**Temario.** Markov núcleo: clasificación de estados, absorción, matriz fundamental y primer paso. Poisson parcial: conteos Poisson-Gamma y la prueba de que la permanencia es geométrica, que es el análogo discreto de la exponencial sin memoria. Martingalas y browniano: nada.
+**Temario.**
+
+- Markov: núcleo (clasificación de estados, absorción, matriz fundamental, primer paso).
+- Poisson: parcial (conteos Poisson-Gamma y la prueba de que la permanencia es geométrica, el análogo discreto de la exponencial sin memoria).
+- Martingalas y browniano: nada.
 
 **Bayesiana.** Fuerte y toda conjugada: Dirichlet-multinomial y Gamma-Poisson.
 
-**Datos.** `nflreadpy` trae `load_injuries` (desde 2009), `load_rosters_weekly` (desde 2002) y `load_contracts`. Son menos de 150 MB, en Polars directo, y ya los usaste en la tesis. La limpieza principal es traducir códigos de roster a estados.
+**Datos.** `nflreadpy` trae `load_injuries` (desde 2009), `load_rosters_weekly` (desde 2002) y `load_contracts`. Pesan menos de 150 MB, se leen en Polars directo y ya los usaste en la tesis. La limpieza principal es traducir códigos de roster a estados.
 
 **Complejidad.** 2.5 de 5. Álgebra de matrices y conjugados; lo delicado es la definición de estados.
 
-**Tiempo.** De 8 a 10 días.
+**Tiempo.** 8 a 10 días.
 
 **Riesgos.**
 
 - Los códigos de roster pueden ser ambiguos (IR, PUP, NFI, suspensión).
-- Las reglas de IR cambiaron: hay mínimos de semanas fuera, y eso rompe la falta de memoria. Si H3 se rechaza por eso, es un hallazgo y no un fracaso.
+- Las reglas de IR imponen semanas mínimas fuera, lo que rompe la falta de memoria. Si H3 se rechaza por eso, es un hallazgo, no un fracaso.
 - Cercanía con la tesis. Se mitiga porque aquí no hay *tracking* ni jugadas.
 
 **Presentación.** Muy contable: "¿Cuánto cobrarías por asegurar el salario de este jugador?" se entiende sin saber de fútbol americano.
@@ -43,38 +53,41 @@ Para cada opción: el problema, cómo se hace hoy, qué haríamos, qué parte de
 
 ---
 
-## 2. Ecobici: cuántas bicis dejar en cada estación
+## 2. Goles como proceso de Poisson en vivo (fútbol)
 
-**Problema.** Las estaciones se vacían o se llenan en hora pico; el usuario no encuentra bici o no puede dejarla.
+**Problema.** ¿Cómo cambia la probabilidad de ganar durante el partido, después de un gol o de una roja?
 
-**Cómo se hace hoy.** El rebalanceo con camiones usa promedios históricos o reglas fijas tipo "dejarla a la mitad".
+**Cómo se hace hoy.** Dixon y Coles (1997): un Poisson estático sobre el marcador final.
 
 **Qué haríamos.**
 
-- Retiros y arribos por estación son procesos de Poisson no homogéneos con tasa por hora. La tasa se estima con Gamma-Poisson para no sobreajustar estaciones con pocos datos.
-- El inventario de la estación es una cadena de nacimiento y muerte entre 0 y la capacidad.
-- Para cada nivel inicial a las 6 a.m. se calcula la probabilidad de quedar vacía o llena durante la mañana. El nivel óptimo es el que minimiza viajes perdidos esperados (idea de Raviv y Kolka, 2013).
-- Se valida reproduciendo los viajes reales de un mes con distintos niveles iniciales.
+- Los goles de cada equipo son procesos de Poisson no homogéneos. Su intensidad depende del minuto, del marcador y de las expulsiones.
+- La diferencia de goles es una cadena en tiempo continuo, y de ahí sale la probabilidad de victoria en vivo.
+- Se compara contra el modelo estático. Opcionalmente se revisa si la probabilidad resultante es martingala.
 
-**Temario.** Poisson núcleo: no homogéneo, superposición y adelgazamiento. Markov núcleo: nacimiento y muerte, que puede hacerse en tiempo discreto si el curso no llega a tiempo continuo. Martingalas y browniano: nada.
+**Temario.**
 
-**Bayesiana.** Media: Gamma-Poisson por estación y hora.
+- Poisson: núcleo (no homogéneo, superposición, adelgazamiento).
+- Markov: parcial (el proceso de marcador).
+- Martingalas: opcional.
 
-**Datos.** Datos abiertos de Ecobici: un CSV por mes de unos 100 MB con estación, fecha y hora de retiro y arribo. Las capacidades vienen del GBFS en vivo. Uno o dos meses bastan. El formato de columnas cambia entre años.
+**Bayesiana.** Media. Ataque y defensa por equipo con previa Gamma; si se hace jerárquico, ya pide MCMC.
 
-**Complejidad.** 3 de 5. La cadena con tasas que cambian por hora requiere resolver ecuaciones de Kolmogorov o simular.
+**Datos.** StatsBomb *open data* (Mundiales, Euros, algunas ligas), en JSON por competencia. Los datos de Liga MX del hackathon no se pueden reutilizar porque tienen licencia del evento.
 
-**Tiempo.** De 9 a 11 días.
+**Complejidad.** 3 de 5.
+
+**Tiempo.** 9 a 11 días.
 
 **Riesgos.**
 
-- Demanda censurada: cuando la estación está vacía nadie puede retirar, así que los datos subestiman la demanda justo donde importa.
-- El inventario real no se observa.
-- Las capacidades actuales pueden no ser las de la fecha estudiada.
+- Pocos goles por partido, así que las estimaciones son ruidosas.
+- Sesgo de selección en *open data*.
+- Choque con el hackathon: es fútbol la misma semana, con el desgaste que eso implica.
 
-**Presentación.** La más visual: mapa de la CDMX, problema cotidiano, recomendación accionable por estación.
+**Presentación.** Muy buena con el Mundial 2026 fresco.
 
-**Elígela si** quieres la cobertura más pura de los dos temas de mayor peso y alejarte de la NFL, aceptando un dominio nuevo.
+**Elígela si** prefieres fútbol a la NFL. Es el plan B: reutiliza `nucleo/` (Gamma-Poisson y cadenas) y solo cambia el módulo de aplicación.
 
 ---
 
@@ -86,46 +99,54 @@ Para cada opción: el problema, cómo se hace hoy, qué haríamos, qué parte de
 
 **Qué haríamos.**
 
-- Homicidios por municipio y año como Poisson con tasa Gamma. El posterior encoge las tasas de municipios chicos hacia la media del estado: es el problema clásico de los mapas de tasas de cáncer.
-- Con las tasas encogidas se discretiza en niveles (bajo, medio, alto, crítico) y se estima la cadena de transición año con año.
-- Con la cadena se obtiene la persistencia, el tiempo esperado para salir del nivel crítico (primer paso) y la distribución estacionaria, es decir, hacia dónde converge el país si nada cambia.
+- Homicidios por municipio y año como Poisson con tasa Gamma. El posterior encoge las tasas de los municipios chicos hacia la media de su estado; es el problema clásico de los mapas de tasas de cáncer.
+- Con las tasas encogidas se discretiza en niveles (bajo, medio, alto y crítico) y se estima la cadena de transición año con año.
+- La cadena da la persistencia, el tiempo esperado para salir del nivel crítico (primer paso) y la distribución estacionaria, es decir, hacia dónde converge el país si nada cambia.
 
-**Temario.** Markov núcleo: estacionaria, primer paso, ergodicidad. Poisson parcial: conteos agregados, no tiempos de llegada. Martingalas y browniano: nada.
+**Temario.**
+
+- Markov: núcleo (estacionaria, primer paso, ergodicidad).
+- Poisson: parcial (conteos agregados, no tiempos de llegada).
+- Martingalas y browniano: nada.
 
 **Bayesiana.** Fuerte: Bayes empírico Gamma-Poisson.
 
-**Datos.** SESNSP incidencia municipal 2015 a 2025 (ya la bajaste en PPII; son carpetas, no víctimas) y proyecciones de población de CONAPO. Hay que cruzar claves INEGI.
+**Datos.** Incidencia municipal del SESNSP 2015 a 2025 (ya la bajaste en PPII; cuenta carpetas, no víctimas) y proyecciones de población de CONAPO. Hay que cruzar claves INEGI.
 
 **Complejidad.** 2.5 de 5.
 
-**Tiempo.** De 8 a 10 días.
+**Tiempo.** 8 a 10 días.
 
 **Riesgos.**
 
-- Carpetas de investigación no son víctimas, y hay subregistro.
-- Los cortes de nivel son arbitrarios, así que hace falta análisis de sensibilidad.
+- Las carpetas no son víctimas, y hay subregistro.
+- Los cortes de nivel son arbitrarios y piden análisis de sensibilidad.
 - La propiedad de Markov en niveles anuales es discutible.
-- Tema pesado para una presentación.
+- El tema es pesado para presentar.
 
-**Presentación.** Fuerte en mensaje (el ranking oficial engaña) pero sombría.
+**Presentación.** Fuerte en mensaje (el ranking oficial engaña), pero sombría.
 
-**Elígela si** te interesa más la política pública que el deporte y quieres reutilizar lo que aprendiste del SESNSP.
+**Elígela si** te interesa más la política pública que el deporte.
 
 ---
 
 ## 4. ¿Por qué siempre tiembla el 19 de septiembre?
 
-**Problema.** En México se cree que septiembre es "mes de sismos" porque 1985, 2017 y 2022 cayeron el 19. Además, la probabilidad de un sismo grande en los próximos años se comunica mal.
+**Problema.** En México se cree que septiembre es "mes de sismos" porque 1985, 2017 y 2022 cayeron el 19. Además, la probabilidad de un sismo grande se comunica mal.
 
-**Cómo se hace hoy.** Anécdota y miedo; en el otro extremo, modelos sismológicos especializados.
+**Cómo se hace hoy.** Con anécdota y miedo. En el otro extremo, con modelos sismológicos especializados.
 
 **Qué haríamos.**
 
-- Sismos de magnitud 7 o más en México como proceso de Poisson. Por la uniformidad condicional de los tiempos de llegada se calcula qué tan raro es que tres caigan en la misma fecha en 40 años: es un problema de cumpleaños.
-- Se prueba estacionalidad comparando Poisson homogéneo contra no homogéneo por mes.
-- Un posterior Gamma de la tasa da la probabilidad predictiva de al menos un sismo M7 o más en los próximos N años, que es la cantidad que usa un bono catastrófico.
+- Los sismos de magnitud 7 o más en México son un proceso de Poisson. Por la uniformidad condicional de los tiempos de llegada se calcula qué tan raro es que tres caigan en la misma fecha en 40 años, un problema de cumpleaños.
+- Se prueba la estacionalidad comparando Poisson homogéneo contra no homogéneo por mes.
+- Un posterior Gamma de la tasa da la probabilidad predictiva de al menos un sismo M7+ en los próximos N años, que es la cantidad que usa un bono catastrófico.
 
-**Temario.** Poisson núcleo y de libro: uniformidad condicional, adelgazamiento por magnitud, superposición. Markov casi nada. Martingalas y browniano: nada.
+**Temario.**
+
+- Poisson: núcleo y de libro (uniformidad condicional, adelgazamiento por magnitud, superposición).
+- Markov: casi nada.
+- Martingalas y browniano: nada.
 
 **Bayesiana.** Media: Gamma-Poisson y predictiva binomial negativa.
 
@@ -133,17 +154,17 @@ Para cada opción: el problema, cómo se hace hoy, qué haríamos, qué parte de
 
 **Complejidad.** 1.5 a 2 de 5.
 
-**Tiempo.** De 5 a 6 días.
+**Tiempo.** 5 a 6 días.
 
 **Riesgos.**
 
-- Delgado para un proyecto final: casi no usa Markov.
-- Las réplicas violan independencia, así que hay que quitarlas con un método estándar (Gardner y Knopoff).
+- Es delgado para un proyecto final: casi no usa Markov.
+- Las réplicas violan independencia; hay que quitarlas con un método estándar (Gardner y Knopoff).
 - La completitud del catálogo cambia con los años.
 
-**Presentación.** La más llamativa de todas; se engancha a cualquiera.
+**Presentación.** La más llamativa de todas; engancha a cualquiera.
 
-**Elígela si** el tiempo se aprieta mucho o quieres un proyecto muy vistoso y muy seguro, aceptando poca profundidad en Markov.
+**Elígela si** el tiempo se aprieta mucho: es el plan de emergencia.
 
 ---
 
@@ -155,22 +176,26 @@ Para cada opción: el problema, cómo se hace hoy, qué haríamos, qué parte de
 
 **Qué haríamos.**
 
-- Si la probabilidad es una creencia racional, es martingala. Entonces la suma esperada de sus cambios al cuadrado debe ser p₀(1 − p₀) (prueba de exceso de movimiento de Augenblick y Rabin, 2021). Se aplica a la probabilidad de victoria de nflfastR por partido y, opcionalmente, a mercados de Polymarket.
+- Si la probabilidad es una creencia racional, es martingala. Entonces la suma esperada de sus cambios al cuadrado debe ser p₀(1 − p₀); es la prueba de exceso de movimiento de Augenblick y Rabin (2021). Se aplica a la probabilidad de victoria de nflfastR por partido y, opcionalmente, a mercados de Polymarket.
 - Como referencia, el modelo browniano de diferencia de marcador de Stern (1994) da una probabilidad de victoria cerrada con la normal.
 
-**Temario.** Martingalas núcleo: incrementos ortogonales y paro opcional. Browniano parcial a núcleo: modelo con deriva y probabilidad de cruce. Markov y Poisson: nada.
+**Temario.**
 
-**Bayesiana.** Baja; podría añadirse una calibración bayesiana.
+- Martingalas: núcleo (incrementos ortogonales, paro opcional).
+- Browniano: parcial a núcleo (modelo con deriva, probabilidad de cruce).
+- Markov y Poisson: nada.
 
-**Datos.** El *play-by-play* de nflverse trae `wp` y `vegas_wp`. La API de Polymarket para historiales de precio tiene límites de peticiones, pero ya la usaste.
+**Bayesiana.** Baja; se podría añadir una calibración bayesiana.
 
-**Complejidad.** 3 de 5. La inferencia es sutil por la dependencia serial; hay que hacer *bootstrap* por partido.
+**Datos.** El *play-by-play* de nflverse trae `wp` y `vegas_wp`. La API de Polymarket tiene límites de peticiones, pero ya la usaste.
 
-**Tiempo.** De 7 a 9 días.
+**Complejidad.** 3 de 5. La inferencia es sutil por la dependencia serial y pide *bootstrap* por partido.
+
+**Tiempo.** 7 a 9 días.
 
 **Riesgos.**
 
-- Usa los temas que pesan 8 y que todavía no ves en clase: habría que adelantarse.
+- Usa los temas de peso 8, que todavía no ves en clase: habría que adelantarse.
 - Polymarket se acerca a finanzas.
 
 **Presentación.** Muy buena: "¿Tu app de apuestas exagera?"
@@ -179,118 +204,68 @@ Para cada opción: el problema, cómo se hace hoy, qué haríamos, qué parte de
 
 ---
 
-## 6. Goles como proceso de Poisson en vivo (fútbol)
+## 6. ¿Existe la mano caliente en los pateadores de la NFL?
 
-**Problema.** ¿Cómo cambia la probabilidad de ganar durante el partido, después de un gol o una roja?
+**Problema.** Tras dos fallos seguidos, aficionados y a veces el propio equipo piden cortar al pateador porque "está frío". ¿Un fallo predice el siguiente o es azar?
 
-**Cómo se hace hoy.** Dixon y Coles (1997): Poisson estático sobre el marcador final.
+**Cómo se hace hoy.** Con el porcentaje de acierto de la temporada y las rachas recientes vistas a ojo. En la literatura está el debate de la mano caliente (Gilovich, Vallone y Tversky, 1985) y su corrección por el sesgo de muestras finitas (Miller y Sanjurjo, 2018).
 
 **Qué haríamos.**
 
-- Goles de cada equipo como Poisson no homogéneos cuya intensidad depende del minuto, del marcador y de las expulsiones.
-- La diferencia de goles es una cadena en tiempo continuo; de ahí sale la probabilidad de victoria en vivo.
-- Se compara contra el modelo estático y, opcionalmente, se revisa si la probabilidad resultante es martingala.
+- Cada intento de gol de campo es un paso de una cadena de dos estados: acierto o fallo. Como la dificultad cambia con la distancia, la probabilidad base de cada intento sale de una logística por distancia, y lo que se modela es la desviación respecto a esa base.
+- La prueba central es si la cadena es de orden 1 o si los intentos son independientes: razón de verosimilitud (Anderson y Goodman) y prueba de rachas con la corrección de Miller y Sanjurjo.
+- Bajo independencia, la suma acumulada de (acierto − probabilidad base) es una martingala. Un detector tipo CUSUM sobre esa suma avisa cuando un pateador se sale de lo esperable.
+- La habilidad de cada pateador tiene previa Beta. Así se encoge a los pateadores con pocos intentos hacia la liga y se separa "es malo" de "tuvo mala racha".
 
-**Temario.** Poisson núcleo: no homogéneo, superposición, adelgazamiento. Markov parcial: proceso de marcador. Martingalas opcional.
+**Temario.**
 
-**Bayesiana.** Media: ataque y defensa por equipo con previa Gamma, que si se hace jerárquico ya pide MCMC.
+- Markov: núcleo (orden de la cadena, rachas, estacionaria).
+- Martingalas: parcial (suma de residuos y CUSUM).
+- Poisson y browniano: nada.
 
-**Datos.** StatsBomb *open data* (Mundiales, Euros, algunas ligas), en JSON y por competencia. Los datos de Liga MX del hackathon no se pueden reutilizar porque tienen licencia del evento.
+**Bayesiana.** Fuerte y simple: Beta-Binomial.
 
-**Complejidad.** 3 de 5.
+**Datos.** *Play-by-play* de nflverse (`field_goal_attempt`, `kick_distance`, `field_goal_result`), de 1999 a 2025, con unos 1,000 intentos por temporada. Ya lo conoces.
 
-**Tiempo.** De 9 a 11 días.
+**Complejidad.** 2 de 5.
+
+**Tiempo.** 5 a 7 días.
 
 **Riesgos.**
 
-- Pocos goles por partido, estimaciones ruidosas.
-- Sesgo de selección en *open data*.
-- Choque con el hackathon (fútbol, misma semana, desgaste).
+- Lo más probable es que no haya mano caliente. Un resultado nulo sigue siendo útil, pero es menos vistoso.
+- Pocos intentos por pateador y temporada.
+- Viento y estadio confunden la dificultad.
 
-**Presentación.** Muy buena con el Mundial 2026 fresco.
+**Presentación.** Muy buena: "¿Cortarías a tu pateador después de dos fallos?"
 
-**Elígela si** prefieres fútbol a la NFL y el desgaste del hackathon no te preocupa.
-
----
-
-## 7. Llamadas al 911 en la CDMX: cuántos operadores por hora
-
-**Problema.** Dimensionar operadores del C5 para que el tiempo de espera no se dispare en las horas pico.
-
-**Cómo se hace hoy.** Turnos fijos según volumen promedio.
-
-**Qué haríamos.**
-
-- Llamadas como Poisson no homogéneo por hora y día, con tasa Gamma-Poisson.
-- Cola M/M/c (cadena de nacimiento y muerte) para calcular la espera y la probabilidad de esperar más de un minuto.
-- Con eso, operadores mínimos por hora.
-
-**Temario.** Poisson núcleo. Markov parcial: cola como cadena de nacimiento y muerte, que es más de tiempo continuo de lo que quizá cubra el curso.
-
-**Bayesiana.** Media.
-
-**Datos.** Portal de datos abiertos de la CDMX, llamadas al 911 del C5. No hay tiempos de atención ni plantilla real, así que no hay con qué validar la cola.
-
-**Complejidad.** 3 de 5.
-
-**Tiempo.** De 8 a 10 días.
-
-**Riesgos.** El supuesto de servicio exponencial no se puede contrastar; el resultado es un ejercicio y no una propuesta validada.
-
-**Presentación.** Media.
-
-**Elígela si** te atrae la operación de servicios públicos y aceptas una validación débil.
+**Elígela si** quieres el proyecto más corto y limpio con NFL, con un debate famoso detrás.
 
 ---
 
-## 8. Hospitalización como modelo multiestado (datos abiertos de salud)
+## Matriz comparativa (en orden del ranking)
 
-**Problema.** Trayectorias de pacientes: ambulatorio, hospitalizado, intubado, defunción o alta, con probabilidades por edad y comorbilidad.
+Cobertura: núcleo = 1, parcial = 0.5, nada u opcional = 0. Puntaje = 10·Markov + 10·Poisson + 8·Martingalas + 8·Browniano. El máximo es 36; un proyecto bien enfocado ronda 15 a 20.
 
-**Cómo se hace hoy.** Tasas de letalidad crudas o regresión logística de defunción.
-
-**Qué haríamos.** Es la misma cadena multiestado que la opción 1, pero en salud, con Dirichlet por grupo de edad.
-
-**Temario.** Markov núcleo. Poisson poco.
-
-**Bayesiana.** Fuerte.
-
-**Datos.** Datos abiertos de la Secretaría de Salud (base COVID). Es de 1 a 2 GB por año, pesada con tu red. Solo trae fechas de síntomas, ingreso y defunción; no hay fechas de intubación ni de UCI, así que las transiciones intermedias no se observan en el tiempo.
-
-**Complejidad.** 2.5 de 5.
-
-**Tiempo.** De 9 a 11 días.
-
-**Riesgos.** Faltan fechas intermedias, el tema COVID está muy visto y la descarga es lenta.
-
-**Presentación.** Media.
-
-**Elígela si** la opción 1 se cae por la cercanía con la tesis y quieres conservar el enfoque actuarial.
-
----
-
-## Matriz comparativa
-
-Para cobertura del temario: núcleo = 1, parcial = 0.5, nada = 0. Puntaje = 10·Markov + 10·Poisson + 8·Martingalas + 8·Browniano. El máximo posible es 36; un proyecto bien enfocado ronda 15 a 20.
-
-| # | Opción | Markov | Poisson | Mart. | BM | Puntaje temario | Bayes | Datos (facilidad) | Complejidad | Días | Riesgo principal |
+| Rank | Opción | Markov | Poisson | Mart. | BM | Puntaje temario | Bayes | Datos (facilidad) | Complejidad | Días | Riesgo principal |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| 1 | Lesiones NFL | núcleo | parcial | nada | nada | 15 | fuerte | 5/5 | 2.5 | 8 a 10 | Códigos de roster; cercanía con tesis |
-| 2 | Ecobici | núcleo | núcleo | nada | nada | 20 | media | 4/5 | 3 | 9 a 11 | Demanda censurada |
-| 3 | Homicidios | núcleo | parcial | nada | nada | 15 | fuerte | 4/5 | 2.5 | 8 a 10 | Cortes arbitrarios; tema pesado |
+| 1 | Lesiones NFL | núcleo | parcial | nada | nada | 15 | fuerte | 5/5 | 2.5 | 8 a 10 | Códigos de roster |
+| 2 | Goles en vivo | parcial | núcleo | opcional | nada | 15 | media | 3/5 | 3 | 9 a 11 | Choque con hackathon |
+| 3 | Homicidios | núcleo | parcial | nada | nada | 15 | fuerte | 4/5 | 2.5 | 8 a 10 | Cortes arbitrarios |
 | 4 | Sismos 19-S | casi nada | núcleo | nada | nada | 10 | media | 5/5 | 1.5 a 2 | 5 a 6 | Delgado |
 | 5 | Martingala en vivo | nada | nada | núcleo | parcial | 12 | baja | 4/5 | 3 | 7 a 9 | Temario adelantado |
-| 6 | Goles en vivo | parcial | núcleo | opcional | nada | 15 | media | 3/5 | 3 | 9 a 11 | Choque con hackathon |
-| 7 | 911 CDMX | parcial | núcleo | nada | nada | 15 | media | 3/5 | 3 | 8 a 10 | Validación débil |
-| 8 | Hospitalización | núcleo | poco | nada | nada | 12.5 | fuerte | 2/5 | 2.5 | 9 a 11 | Faltan fechas |
+| 6 | Mano caliente | núcleo | nada | parcial | nada | 14 | fuerte | 5/5 | 2 | 5 a 7 | Resultado nulo |
 
-## Lectura de la matriz
+## Lectura del ranking
 
-- **Ecobici (2)** es la que mejor cubre el temario: los dos temas de 10 son núcleo. Cuesta un dominio nuevo y el problema de la demanda censurada.
-- **Lesiones NFL (1)** empata en temario con varias, pero gana en bayesiana, en facilidad de datos y en afinidad contigo. Es la más segura para dos semanas y la que más conecta con lo que viste en la clase de actuaría.
-- **Homicidios (3)** es la gemela de la 1 en política pública: misma matemática, datos un poco más sucios y un tema más pesado.
-- **Sismos (4)** es el plan de emergencia: rápido y vistoso, pero delgado.
-- **Martingala en vivo (5)** es la más elegante, pero apuesta por temas que todavía no ves.
-- **Goles (6), 911 (7) y hospitalización (8)** son variantes razonables, cada una con un defecto concreto (desgaste del hackathon, falta de validación, falta de fechas).
+1. **Lesiones NFL** gana por equilibrio: temario, bayesiana, datos conocidos y una pregunta con respuesta en semanas y en dinero.
+2. **Goles en vivo** es la de Poisson más fuerte y es deporte. Es el plan B si F1 no logra estados limpios.
+3. **Homicidios** es la misma matemática que la 1, aplicada a política pública; tiene datos más sucios y un tema más pesado.
+4. **Sismos** es el plan de emergencia: rápido y vistoso, pero delgado.
+5. **Martingala en vivo** es la más elegante, pero se adelanta al temario.
+6. **Mano caliente** es la más corta y limpia, pero lo más probable es que dé un resultado nulo.
 
-**Recomendación.** Seguir con la 1. Si a mitad de F1 los códigos de roster no permiten construir estados limpios, el cambio natural es a la 2 (Ecobici): reutiliza `nucleo/` completo (Markov, Gamma-Poisson) y solo cambia `lesiones/` por un módulo `ecobici/`.
+## Fuera del ranking
+
+- **Llamadas al 911 de la CDMX** (Poisson no homogéneo más una cola M/M/c para dimensionar operadores): no hay tiempos de atención para validar la cola.
+- **Hospitalización multiestado** (datos abiertos de la Secretaría de Salud): mismo enfoque que la 1, pero la base pesa de 1 a 2 GB por año y no trae fechas de las transiciones intermedias.

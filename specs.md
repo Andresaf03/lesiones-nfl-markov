@@ -2,6 +2,19 @@
 
 Proyecto final de **Procesos Estocásticos** (ITAM, otoño 2026, prof. Mario Cooper). Modalidad individual. Entrega aproximada: dos semanas a partir del 28 de octubre de 2026 (fecha exacta por confirmar).
 
+## Principios
+
+Cada etapa se revisa contra estas seis preguntas antes de su commit (ver el ciclo en `PLAN.md`).
+
+| Principio | Pregunta de revisión |
+|---|---|
+| Resolver el problema | ¿Esta pieza acerca la respuesta a la pregunta del proyecto, o es adorno? |
+| Sentido | ¿Cada número se lee en semanas, probabilidades o pesos, con una interpretación clara? |
+| Lógica | ¿Los supuestos están escritos y, cuando se puede, probados (H1 a H5)? |
+| Poder | ¿El resultado sirve para decidir algo (roster, contrato, seguro) mejor que el porcentaje de juegos jugados? |
+| Sencillez | ¿Es lo mínimo que responde? Conjugados antes que MCMC, Markov antes que semi-Markov. |
+| Explicabilidad | ¿Se explica en una frase a alguien que no ve fútbol americano? |
+
 ## 1. Entregables
 
 | # | Entregable | Dónde vive | Formato |
