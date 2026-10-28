@@ -74,8 +74,25 @@ Etapas de la CLI: `descargar → estados → ajustar → hipotesis → actuarial
     | R | 4,601 | 0.13 a 0.52 |
 
     En la fila S las posiciones difieren de verdad; en L, F y R se parecen a la liga y la credibilidad las encoge.
-- [ ] **E2.3** Ajuste de M1 agrupado y M2 por posición · `feat(ajuste): fit pooled and position chains`
+- [x] **E2.3** Ajuste de M1 agrupado y M2 por posición · `feat(ajuste): fit pooled and position chains`
   - Usar un κ por fila de origen, no uno global: los datos de E2.2 muestran escalas muy distintas.
+  - Resultado:
+    - M1 y M2 usan las mismas 183,488 transiciones de entrenamiento. Cada cadena lleva el grupo de su primera semana; si no, las 140 cadenas que cambian de posición quedaban con huecos.
+    - κ por fila: S 323, L 3,481, F 1,102, R 4,608.
+    - Salen `m1_transiciones.parquet` y `m2_transiciones.parquet`, en formato largo, con conteo, κ, Z, α, media e IC90 por transición.
+    - Probabilidad de lesionarse en una semana estando sano (S → L, F o R; propiedad de agregación de la Dirichlet):
+
+      | Grupo | Media | IC90 |
+      |---|---|---|
+      | WR | 7.4% | 7.1 a 7.7 |
+      | DB | 7.2% | 7.0 a 7.5 |
+      | RB | 6.6% | 6.3 a 7.0 |
+      | TE | 6.0% | 5.6 a 6.4 |
+      | OL | 6.0% | 5.7 a 6.2 |
+      | LB | 5.9% | 5.6 a 6.2 |
+      | DL | 5.6% | 5.3 a 5.8 |
+      | QB | 3.3% | 3.0 a 3.7 |
+      | ST | 1.6% | 1.4 a 1.8 |
 - [ ] **E2.4** H1 (orden), H2 (homogeneidad) y H3 (permanencias geométricas) · `feat(hipotesis): test markov order, homogeneity and sojourns`
   - Hecha cuando hay matrices P por posición con intervalos y las tres pruebas tienen estadístico, valor p e interpretación.
 
