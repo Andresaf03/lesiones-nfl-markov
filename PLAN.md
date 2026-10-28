@@ -54,7 +54,11 @@ Etapas de la CLI: `descargar → estados → ajustar → hipotesis → actuarial
 
 ## F2 · Cadena de Markov (31 oct a 2 nov)
 
-- [ ] **E2.1** `nucleo/markov.py` (conteos, MLE, P^n, absorción, primer paso), con pruebas sobre un ejercicio del cuaderno del curso · `feat(markov): estimate and analyze discrete chains`
+- [x] **E2.1** `nucleo/markov.py` (conteos, MLE, P^n, absorción, primer paso), con pruebas sobre un ejercicio del cuaderno del curso · `feat(markov): estimate and analyze discrete chains`
+  - Resultado: 16 pruebas pasan (`make pruebas`).
+    - Ejercicios 14, 19, 23, 28, 32 y 33 del cuaderno, con respuesta exacta.
+    - Bordes: huecos en la secuencia, estados desconocidos, filas sin datos, P no estocástica, absorbente falso, I − Q singular y partición incompleta de estados.
+  - El orden 2 y la homogeneidad (H1, H2) quedan para E2.4.
 - [ ] **E2.2** `nucleo/bayes.py`: Dirichlet-multinomial, credibilidad y κ por Bayes empírico · `feat(bayes): dirichlet credibility and empirical kappa`
 - [ ] **E2.3** Ajuste de M1 agrupado y M2 por posición · `feat(ajuste): fit pooled and position chains`
 - [ ] **E2.4** H1 (orden), H2 (homogeneidad) y H3 (permanencias geométricas) · `feat(hipotesis): test markov order, homogeneity and sojourns`

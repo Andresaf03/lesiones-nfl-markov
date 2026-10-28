@@ -3,10 +3,11 @@
 
 CLI := uv run --project codigo python -m estocastico
 
-.PHONY: ayuda instalar datos estados modelos figuras codigo documento presentacion todo limpiar
+.PHONY: ayuda instalar pruebas datos estados modelos figuras codigo documento presentacion todo limpiar
 
 ayuda:
 	@echo "make instalar      crea el entorno de codigo/ con uv"
+	@echo "make pruebas       corre las pruebas de codigo/tests"
 	@echo "make datos         descarga nflverse a datos/crudos"
 	@echo "make estados       construye jugador-semana -> estado"
 	@echo "make modelos       ajuste, hipotesis, actuarial y validacion"
@@ -19,6 +20,9 @@ ayuda:
 
 instalar:
 	cd codigo && uv sync
+
+pruebas:
+	cd codigo && uv run pytest -q
 
 datos:
 	$(CLI) descargar

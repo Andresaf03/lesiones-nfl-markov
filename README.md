@@ -61,7 +61,7 @@ make instalar
 make todo
 ```
 
-`make ayuda` lista los objetivos sueltos (`datos`, `estados`, `modelos`, `figuras`, `documento`, `presentacion`, `limpiar`). Cada etapa también corre sola:
+`make ayuda` lista los objetivos sueltos (`pruebas`, `datos`, `estados`, `modelos`, `figuras`, `documento`, `presentacion`, `limpiar`). `make pruebas` corre `codigo/tests/`, que comprueba `nucleo/` contra ejercicios del cuaderno del curso con respuesta exacta. Cada etapa también corre sola:
 
 ```bash
 uv run --project codigo python -m estocastico ajustar
@@ -77,6 +77,7 @@ uv run --project codigo python -m estocastico ajustar
 │   └── estados.md            regla de estados y su evidencia
 ├── codigo/                   proyecto uv (Python 3.12)
 │   ├── scripts/              análisis sueltos (EDA de estados)
+│   ├── tests/                pruebas de nucleo/ con ejercicios del cuaderno
 │   └── src/estocastico/
 │       ├── __main__.py       CLI por etapas
 │       ├── config.py         rutas, temporadas, estados, semilla
