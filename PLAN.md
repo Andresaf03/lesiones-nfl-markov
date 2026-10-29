@@ -148,7 +148,20 @@ Hackathon ISAC. No se planea nada del proyecto.
 
 ## F4 · Validación y figuras (7 a 8 nov)
 
-- [ ] **E4.1** H5: M0 contra M2+M3 en 2024 y 2025 · `feat(validacion): out-of-sample comparison against naive`
+- [x] **E4.1** H5: M0 contra M2+M3 en 2024 y 2025 · `feat(validacion): out-of-sample comparison against naive`
+  - Resultado: `validacion.parquet`, `validacion_h5.parquet` y `calibracion.parquet`. Son 63,782 transiciones semanales y 3,559 cadenas de temporada completa. Todo es entre jugadores que siguen en la liga (sin X, filas renormalizadas).
+
+    | Modelo | Log score semanal | Brier | MAE de temporada (semanas) | Sesgo |
+    |---|---|---|---|---|
+    | M0 (porcentaje de juegos jugados) | −0.942 | 0.162 | 3.38 | −0.99 |
+    | M1 (liga) | −0.156 | 0.037 | 2.53 | +0.08 |
+    | M2 (posición) | −0.155 | 0.037 | 2.50 | +0.08 |
+    | M2+M3 | −0.154 | 0.037 | 2.47 | +0.05 |
+
+  - **H5 se sostiene.** Frente a M0, M2+M3 baja el MAE de temporada en 0.91 semanas (IC90 0.81 a 1.01), un 27%, y quita el sesgo de casi una semana que tiene M0. Lo semanal es enorme (+0.79 en log score), pero es en buena parte porque M0 ignora el estado actual del jugador. La comparación justa para el seguro es la de temporada.
+  - **M3 aporta fuera de muestra, aunque poco en promedio:** frente a M2, baja el MAE 0.031 semanas (IC90 0.018 a 0.043), con un intervalo que excluye el 0. La mayoría de los jugadores son promedio; la fragilidad pesa en los extremos.
+  - **Calibración:** M2+M3 coincide con lo observado en cada decil (por ejemplo, 38.5% predicho contra 39.9% observado). M0 es sobreconfiado: donde predice 99.9% de disponibilidad, se observa 86%.
+  - 6 pruebas nuevas, 61 en total: condicionamiento sin X, probabilidad de disponible a mano, log score exacto y su piso, bootstrap degenerado y los filtros de transiciones y cadenas completas.
 - [ ] **E4.2** Figuras PDF y tablas `.tex` en `resultados/` · `feat(figuras): figures and latex tables`
   - Hecha cuando `make codigo` regenera todo `resultados/` desde cero.
 

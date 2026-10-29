@@ -44,11 +44,13 @@ class AjusteM2:
     alphas: Mapping[str, Matriz]  # posterior Dirichlet por grupo de posición
 
 
-def entrenamiento(config: Config) -> pl.DataFrame:
+def cargar_estados(config: Config, temporadas: tuple[int, ...]) -> pl.DataFrame:
     tabla = pl.read_parquet(config.rutas.procesados / "estados.parquet")
-    return grupo_de_inicio(
-        tabla.filter(pl.col("temporada").is_in(list(config.muestra.entrenamiento)))
-    )
+    return grupo_de_inicio(tabla.filter(pl.col("temporada").is_in(list(temporadas))))
+
+
+def entrenamiento(config: Config) -> pl.DataFrame:
+    return cargar_estados(config, config.muestra.entrenamiento)
 
 
 def grupo_de_inicio(estados: pl.DataFrame) -> pl.DataFrame:
@@ -105,18 +107,32 @@ def a_tabla(matrices: Mapping[str, Matriz], estados: tuple[str, ...]) -> pl.Data
     return pl.DataFrame({"origen": origen, "destino": destino, **columnas})
 
 
-def cargar_alphas(config: Config) -> dict[str, Matriz]:
-    """Inverso de `tabla_m2` para α: la matriz posterior de cada grupo, en el orden de estados."""
-    tabla = pl.read_parquet(config.rutas.procesados / "m2_transiciones.parquet")
+def a_matriz(filas: pl.DataFrame, columna: str, config: Config) -> Matriz:
+    """Inverso de `a_tabla`: filas origen, destino, <columna> → matriz en el orden de estados."""
     m = len(config.estados.todos)
     orden = {e: i for i, e in enumerate(config.estados.todos)}
-    alphas = {}
-    for (g,), filas in tabla.group_by("grupo", maintain_order=True):
-        alpha = np.zeros((m, m))
-        for origen, destino, valor in filas.select("origen", "destino", "alpha").iter_rows():
-            alpha[orden[origen], orden[destino]] = valor
-        alphas[g] = alpha
-    return alphas
+    matriz = np.zeros((m, m))
+    for origen, destino, valor in filas.select("origen", "destino", columna).iter_rows():
+        matriz[orden[origen], orden[destino]] = valor
+    return matriz
+
+
+def cargar_m1(config: Config) -> Matriz:
+    tabla = pl.read_parquet(config.rutas.procesados / "m1_transiciones.parquet")
+    return a_matriz(tabla, "p", config)
+
+
+def cargar_m2(config: Config, columna: str) -> dict[str, Matriz]:
+    """Una matriz por grupo con la columna pedida de m2_transiciones (α o media)."""
+    tabla = pl.read_parquet(config.rutas.procesados / "m2_transiciones.parquet")
+    return {
+        g: a_matriz(filas, columna, config)
+        for (g,), filas in tabla.group_by("grupo", maintain_order=True)
+    }
+
+
+def cargar_alphas(config: Config) -> dict[str, Matriz]:
+    return cargar_m2(config, "alpha")
 
 
 def tabla_m2(grupos: Mapping[str, Matriz], m2: AjusteM2, config: Config) -> pl.DataFrame:
