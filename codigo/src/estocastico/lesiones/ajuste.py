@@ -105,6 +105,20 @@ def a_tabla(matrices: Mapping[str, Matriz], estados: tuple[str, ...]) -> pl.Data
     return pl.DataFrame({"origen": origen, "destino": destino, **columnas})
 
 
+def cargar_alphas(config: Config) -> dict[str, Matriz]:
+    """Inverso de `tabla_m2` para α: la matriz posterior de cada grupo, en el orden de estados."""
+    tabla = pl.read_parquet(config.rutas.procesados / "m2_transiciones.parquet")
+    m = len(config.estados.todos)
+    orden = {e: i for i, e in enumerate(config.estados.todos)}
+    alphas = {}
+    for (g,), filas in tabla.group_by("grupo", maintain_order=True):
+        alpha = np.zeros((m, m))
+        for origen, destino, valor in filas.select("origen", "destino", "alpha").iter_rows():
+            alpha[orden[origen], orden[destino]] = valor
+        alphas[g] = alpha
+    return alphas
+
+
 def tabla_m2(grupos: Mapping[str, Matriz], m2: AjusteM2, config: Config) -> pl.DataFrame:
     estados = config.estados.todos
     piezas = []

@@ -166,5 +166,5 @@ Todos los posteriores son conjugados, así que no hace falta MCMC ni Stan.
 | Fecha exacta de entrega | Al confirmarla con el profesor |
 | ~~Códigos de roster que cuentan como R~~ | Cerrada en E1.2: `docs/estados.md` |
 | Cómo fijar κ: Bayes empírico o elicitado | F2 |
-| Horizonte de la prima: temporada o contrato | F3 |
-| Jugadores de ejemplo para la presentación | F4 |
+| ~~Horizonte de la prima~~ | Cerrada en E3.2: una temporada de 17 partidos, comprada sano antes de la semana 1. Por contrato queda como extensión 3 |
+| ~~Jugadores de ejemplo para la presentación~~ | Cerrada en E3.2: regla fija en `actuarial.elegir_ejemplos` (estrella más frágil, estrella más durable, QB y RB mejor pagados) |

@@ -116,8 +116,31 @@ Etapas de la CLI: `descargar → estados → ajustar → hipotesis → actuarial
     - El índice de dispersión D/gl va de 1.3 a 2.0, y la binomial negativa gana a Poisson con p < 0.003 en todos.
     - El jugador propenso existe. Salvedad: la exposición está en semanas, no en jugadas, y parte de la heterogeneidad puede ser el rol (titular contra suplente).
   - 12 pruebas nuevas, 49 en total. Incluyen el conjugado Gamma y su credibilidad, cuantiles exactos, la recuperación de (a, b) simulados, Poisson contra Gamma-Poisson simulados y la exposición por jugador hecha a mano.
-- [ ] **E3.2** `lesiones/actuarial.py`: semanas esperadas, prima pura, distribución posterior y recargo · `feat(actuarial): expected availability and insurance premium`
+- [x] **E3.2** `lesiones/actuarial.py`: semanas esperadas, prima pura, distribución posterior y recargo · `feat(actuarial): expected availability and insurance premium`
   - Hecha cuando existe la tabla de primas para 3 o 4 jugadores de ejemplo.
+  - Resultado: `semanas_esperadas.parquet`, `primas.parquet` y `semi_markov.parquet`.
+    - **Semi-Markov no hace falta.** Usar el riesgo por duración de H3 cambia las semanas esperadas de una racha en 4.6% como máximo (R a 4 semanas). Lo estadísticamente significativo no es relevante para la prima, así que se queda Markov.
+    - **Jugador típico, comprado sano, temporada de 17 partidos:**
+
+      | Posición | Semanas cubiertas | Prima (% del salario) |
+      |---|---|---|
+      | RB | 2.07 | 12.2% |
+      | WR y DB | 2.02 | 11.9% |
+      | OL, TE y LB | 1.94 | 11.4% |
+      | DL | 1.59 | 9.4% |
+      | QB | 1.12 | 6.6% |
+      | ST | 0.78 | 4.6% |
+
+    - **Jugadores de ejemplo** (regla fija, millones de dólares, prima pura / con recargo p90):
+
+      | Perfil | Jugador | Salario | Fragilidad | Prima | % del salario |
+      |---|---|---|---|---|---|
+      | Estrella más frágil | Matt Stafford (QB) | 55 | 2.55 | 8.1 / 10.8 | 14.7% |
+      | Estrella más durable | Jake Matthews (OL) | 22.5 | 0.41 | 1.1 / 1.9 | 5.0% |
+      | QB mejor pagado | Patrick Mahomes | 64 | 0.83 | 3.5 / 5.7 | 5.4% |
+      | RB mejor pagado | Saquon Barkley | 20.6 | 0.97 | 2.4 / 3.4 | 11.8% |
+
+  - 6 pruebas nuevas, 55 en total: el cálculo en lote coincide con `markov.ocupacion_esperada`, una lesión permanente cubre todo el horizonte, la fragilidad solo toca la fila S, el riesgo constante da diferencia semi-Markov 0, y los ejemplos no repiten jugador.
 
 ## Colchón (5 a 6 nov)
 
