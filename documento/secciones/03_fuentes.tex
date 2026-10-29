@@ -1,21 +1,26 @@
 \section{Fuentes de información}\label{sec:fuentes}
 
-% Qué contar:
-%  - nflverse vía nflreadpy: reportes de lesiones (desde 2009), rosters
-%    semanales (desde 2002) y contratos (OverTheCap).
-%  - Muestra: temporada regular 2017 a 2019 y 2021 a 2025; entrenamiento hasta 2023
-%    (por qué fuera 2016 y 2020, y regla de estados: docs/estados.md).
-%  - Limpieza: semanas de descanso, cambios de equipo, códigos de roster.
-%  - Definición de estados y tabla de frecuencias por estado (sale de F1).
-%  - Limitación: son reportes de equipo, no diagnósticos médicos.
+Todos los datos provienen de nflverse, un proyecto abierto que publica información de la NFL y que consultamos con la biblioteca \texttt{nflreadpy} \parencite{nflreadpy}. Usamos cuatro tablas. Los reportes semanales de lesiones contienen la designación oficial de cada jugador antes del partido (\emph{Questionable}, \emph{Doubtful} u \emph{Out}). Los \emph{rosters} semanales indican si el jugador está en el roster activo, en alguna reserva, en el \emph{practice squad} o fuera del equipo. El calendario de partidos determina qué semanas jugó cada equipo, y los contratos de OverTheCap aportan el salario anual promedio que usamos para la prima. Todo el procesamiento está en el repositorio del proyecto y se reproduce desde cero con una sola instrucción.
 
-\pendiente{Redactar en F5 con la tabla de frecuencias de F1.}
+\subsection{Selección de temporadas}
 
-\begin{figure}[ht]
+La muestra comprende las temporadas regulares de 2017 a 2019 y de 2021 a 2025. Elegimos estos años porque en otros periodos los datos funcionan con reglas distintas, y mezclarlos habría hecho pasar cambios de definición por cambios en las lesiones. Antes de 2016 la liga usaba la designación \emph{Probable}, que después desapareció, y los \emph{rosters} incluían filas en las semanas de descanso. La temporada 2016 tiene la semana 1 inflada, con \cifraActivosSemanaUno{} jugadores activos frente a un rango de \cifraActivosMinimo{} a \cifraActivosMaximo{} en las primeras semanas de 2016 a 2019. En 2020, además de las condiciones atípicas de la pandemia, la reserva no distingue entre lesión, lista de COVID y renuncias voluntarias hasta la semana \cifraSemanaSubcodigos{}. Ajustamos todos los modelos con las temporadas 2017 a 2019 y 2021 a 2023, y reservamos 2024 y 2025 para la validación.
+
+\subsection{Definición de los estados}
+
+Asignamos un estado a cada jugador en cada semana en que su equipo tuvo partido. El estado $\estR$ corresponde a las reservas médicas: la lista de lesionados (IR), la de lesionados con designación para regresar, la de incapacitados físicamente para jugar (PUP) y la de lesiones ajenas al fútbol (NFI). Desde 2021 los datos distinguen estas listas de las reservas administrativas; de 2017 a 2019 no, así que en esos años tratamos toda reserva como lesión. Con las temporadas en que sí se distinguen estimamos que entre el \cifraReservaNoMedicaMin{} y el \cifraReservaNoMedicaMax{} de las reservas de esos años no son médicas y quedan etiquetadas como lesión. Los estados $\estF$ y $\estL$ provienen del reporte semanal, con \emph{Out} para el primero y \emph{Questionable} o \emph{Doubtful} para el segundo. El estado $\estS$ agrupa a los jugadores activos sin designación. Cuando una semana tiene varias señales, manda la más grave en el orden $\estR$, $\estF$, $\estL$, $\estS$.
+
+El diccionario oficial de nflverse documenta los estatus del roster, pero no los subcódigos de la reserva \parencite{nflverse_estatus}. Por esto inferimos su significado a partir de su comportamiento en los datos, como la duración típica de cada lista y la proporción de jugadores que regresan al roster activo, y separamos las reservas médicas de las administrativas. Esta evidencia y las reglas completas están documentadas en el repositorio.
+
+El estado $\estX$ representa la salida del roster principal, ya sea por corte, retiro o paso al \emph{practice squad}. En términos actuariales equivale al fin de la póliza, de modo que si el jugador vuelve a firmar con algún equipo comenzamos una cadena nueva. Las ausencias que no son lesión ni salida, como suspensiones o la lista de COVID, cortan la cadena sin registrar una transición, porque forzarlas a otro estado introduciría información falsa sobre lesiones. Por la misma razón excluimos las subidas temporales desde el \emph{practice squad}, que identificamos como tramos de a lo más tres semanas en el roster activo entre dos semanas en el \emph{practice squad}. Suman \cifraSubidasPS{} semanas y de otro modo aparecerían como salidas inmediatas.
+
+\subsection{Datos resultantes}
+
+La tabla final tiene \cifraFilas{} filas organizadas en \cifraCadenas{} cadenas de \cifraJugadoresMuestra{} jugadores. Del total de designaciones del reporte de lesiones, el \cifraDesignacionesPct{} encuentra su fila correspondiente en la tabla de cadenas, lo que confirma que el reporte y los \emph{rosters} son consistentes. Las cadenas terminan por fin de temporada en \cifraFinTemporada{} casos, por salida de la liga en \cifraFinSalida{} y por una ausencia no médica en \cifraFinAusencia{}. La \cref{tab:estados_temporada} muestra que la distribución de estados es estable entre temporadas, lo que respalda tratarlas como una sola muestra.
+
+\begin{table}[ht]
   \centering
-  \input{tikz/cadena_estados}
-  \caption{Estados de la cadena: $\estS$ disponible, $\estL$ limitado, $\estF$ fuera,
-    $\estR$ reserva por lesión y $\estX$ salida (absorbente). Las flechas punteadas
-    llevan a $\estX$; se omiten los lazos $p_{ii}$.}
-  \label{fig:cadena}
-\end{figure}
+  \caption{Filas por estado y temporada en la tabla de cadenas.}
+  \label{tab:estados_temporada}
+  \tabla{estados_temporada}
+\end{table}

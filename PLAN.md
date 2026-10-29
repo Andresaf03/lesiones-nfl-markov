@@ -142,6 +142,9 @@ Etapas de la CLI: `descargar → estados → ajustar → hipotesis → actuarial
 
   - 6 pruebas nuevas, 55 en total: el cálculo en lote coincide con `markov.ocupacion_esperada`, una lesión permanente cubre todo el horizonte, la fragilidad solo toca la fila S, el riesgo constante da diferencia semi-Markov 0, y los ejemplos no repiten jugador.
 
+- [ ] **E3.3** Análisis de la cadena por posición: semanas esperadas hasta volver a estar disponible (primer paso), probabilidad de llegar a R en la temporada y semanas esperadas en el roster antes de salir (matriz fundamental) · `feat(actuarial): first passage and fundamental matrix by position`
+  - Salió del `/code-review` de E5.1. `specs.md` promete estas tres salidas y la sección 1 del documento cita el primer paso, pero ninguna etapa las producía. Las funciones ya existen y están probadas en `nucleo/markov.py`.
+
 ## Colchón (5 a 6 nov)
 
 Hackathon ISAC. No se planea nada del proyecto.
@@ -179,8 +182,13 @@ Hackathon ISAC. No se planea nada del proyecto.
 
 ## F5 · Documento (9 a 11 nov)
 
-- [ ] **E5.1** Secciones i a iv (problema, hipótesis, fuentes, modelos disponibles) · `docs(documento): problem, hypotheses, sources and models`
+- [x] **E5.1** Secciones i a iv (problema, hipótesis, fuentes, modelos disponibles) · `docs(documento): problem, hypotheses, sources and models`
+  - Resultado: 5 páginas en prosa, con la voz de `~/Documents/ITAM/tesis/writing_style/ESTILO.md`.
+    - Ninguna cifra está escrita a mano. La etapa `estados` ahora guarda sus diagnósticos en `estados_resumen.parquet`, y `tablas.py` agrega cifras de la muestra y de la construcción, más la tabla `estados_temporada.tex`.
+    - Se agregaron 6 referencias (Kaplan-Meier, Cox, Cameron-Trivedi, Janssen-Manca, Rossi et al. y el diccionario de nflverse).
+    - Ajustes de cleveref en español ("tabla" y "sección" en lugar de "cuadro" y "apartado") y columnas de texto alineadas a la izquierda.
 - [ ] **E5.2** Secciones v y vi, apéndice y resumen; verificar referencias y quitar `\nocite{*}` · `docs(documento): results, proposal and appendix`
+  - Pendiente de E5.1: restaurar en la sección 1 la referencia a `tab:primas` cuando exista la tabla de primas.
 
 ## F6 · Presentación (11 a 12 nov)
 

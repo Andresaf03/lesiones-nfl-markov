@@ -11,6 +11,8 @@
 \usepackage{xcolor}
 \usepackage{graphicx}
 \usepackage{booktabs}
+\usepackage{array}
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
 \usepackage[font=small,labelfont=bf]{caption}
 \usepackage{siunitx}
 \sisetup{output-decimal-marker={.},group-separator={,},group-minimum-digits=4}
@@ -20,10 +22,17 @@
 \addbibresource{referencias.bib}
 \usepackage[hidelinks,unicode]{hyperref}
 \usepackage[spanish]{cleveref}
+\crefname{table}{tabla}{tablas}
+\Crefname{table}{Tabla}{Tablas}
+\crefname{section}{sección}{secciones}
+\Crefname{section}{Sección}{Secciones}
+\crefname{subsection}{sección}{secciones}
+\Crefname{subsection}{Sección}{Secciones}
 
-% Figuras y tablas generadas por `make figuras`
+% Figuras, tablas y cifras generadas por `make figuras`; ningún número se escribe a mano
 \graphicspath{{../resultados/figuras/}}
 \newcommand{\tabla}[1]{\input{../resultados/tablas/#1}}
+\input{../resultados/tablas/cifras}
 
 \input{macros}
 

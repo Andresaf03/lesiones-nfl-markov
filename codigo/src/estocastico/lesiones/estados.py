@@ -11,7 +11,8 @@ semanas con partido del equipo según el calendario. Ausencias no médicas (SUS,
 EXE, COVID, ...) y el fin de temporada censuran la cadena; si el jugador vuelve
 después de salir o de una ausencia, empieza una cadena nueva.
 
-Salida: datos/procesados/estados.parquet, una fila por paso de cada cadena:
+Salidas en datos/procesados/: estados_resumen.parquet (métrica, valor: los
+diagnósticos de la construcción) y estados.parquet, una fila por paso de cada cadena:
     cadena, paso, gsis_id, temporada, semana, equipo, posicion, grupo_posicion,
     estado, desenlace
 `desenlace` dice qué pasa en la siguiente semana con partido: continua,
@@ -339,27 +340,32 @@ def validar(tabla: pl.DataFrame, config: Config) -> None:
 
 def diagnosticar(
     tabla: pl.DataFrame, roster: pl.DataFrame, designados: pl.DataFrame, cal: pl.DataFrame
-) -> None:
-    """Registra lo que docs/estados.md y PLAN.md piden vigilar."""
+) -> dict[str, float]:
+    """Calcula y registra lo que docs/estados.md y PLAN.md piden vigilar."""
     universo = roster.filter(pl.col("clase").is_in([RESERVA, UNIVERSO]))
-    sin_partido = universo.join(cal, on=["temporada", "equipo", "semana"], how="anti").height
-    log.info("filas del universo en semanas sin partido (descartadas): %s", f"{sin_partido:,}")
-    emparejadas = designados.join(tabla, on=["temporada", "semana", "gsis_id"], how="semi").height
-    log.info(
-        "designaciones con fila en la tabla: %s de %s (%.1f%%)",
-        f"{emparejadas:,}",
-        f"{designados.height:,}",
-        100 * emparejadas / designados.height,
+    finales = (
+        tabla.group_by("cadena")
+        .agg(pl.col("estado").last(), pl.col("desenlace").last())
+        .with_columns(
+            pl.when(pl.col("estado") == "X")
+            .then(pl.lit("X"))
+            .otherwise(pl.col("desenlace"))
+            .alias("fin")
+        )
     )
-    finales = tabla.group_by("cadena").agg(pl.col("estado").last(), pl.col("desenlace").last())
-    finales = finales.with_columns(
-        pl.when(pl.col("estado") == "X")
-        .then(pl.lit("X"))
-        .otherwise(pl.col("desenlace"))
-        .alias("fin")
-    )
-    for fin, n in finales.group_by("fin").len().sort("len", descending=True).iter_rows():
-        log.info("cadenas que terminan en %s: %s", fin, f"{n:,}")
+    resumen = {
+        "filas": tabla.height,
+        "cadenas": tabla["cadena"].n_unique(),
+        "jugadores": tabla["gsis_id"].n_unique(),
+        "sin_partido": universo.join(cal, on=["temporada", "equipo", "semana"], how="anti").height,
+        "designaciones": designados.height,
+        "designaciones_emparejadas": designados.join(
+            tabla, on=["temporada", "semana", "gsis_id"], how="semi"
+        ).height,
+        **{f"fin_{fin}": n for fin, n in finales.group_by("fin").len().iter_rows()},
+    }
+    for nombre, valor in resumen.items():
+        log.info("%s: %s", nombre, f"{valor:,}")
     otros = (
         tabla.filter(pl.col("grupo_posicion") == GRUPO_DESCONOCIDO)["posicion"].unique().to_list()
     )
@@ -371,6 +377,7 @@ def diagnosticar(
         .pivot(on="estado", index="temporada", values="len", sort_columns=True)
     )
     log.info("filas por temporada y estado:\n%s", conteo.sort("temporada"))
+    return resumen
 
 
 def ejecutar(config: Config) -> None:
@@ -385,10 +392,10 @@ def ejecutar(config: Config) -> None:
     validar(tabla, config)
     ruta = config.rutas.procesados / "estados.parquet"
     tabla.write_parquet(ruta)
-    log.info(
-        "%s: %s filas, %s cadenas",
-        ruta.name,
-        f"{tabla.height:,}",
-        f"{tabla['cadena'].n_unique():,}",
-    )
-    diagnosticar(tabla, roster, designados, cal)
+    resumen = {
+        "subidas_practice_squad": int(elevadas),
+        **diagnosticar(tabla, roster, designados, cal),
+    }
+    pl.DataFrame(
+        {"metrica": list(resumen), "valor": [float(v) for v in resumen.values()]}
+    ).write_parquet(config.rutas.procesados / "estados_resumen.parquet")

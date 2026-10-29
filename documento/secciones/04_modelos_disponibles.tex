@@ -1,13 +1,33 @@
 \section{Modelos disponibles}\label{sec:disponibles}
 
-% Revisión breve de alternativas y por qué no bastan para la pregunta:
-%  - Porcentaje de juegos jugados (lo usual).
-%  - Regresión logística semanal de "disponible".
-%  - Supervivencia: Kaplan-Meier y Cox al tiempo de primera lesión.
-%  - Machine learning con carga de entrenamiento (literatura de ciencias del deporte).
-%  - Conteos Poisson y binomial negativa (Greenwood y Yule).
-%  - Modelos multiestado de Markov y semi-Markov (actuaría de incapacidad:
-%    Haberman y Pitacco; Dickson, Hardy y Waters).
-% Cerrar con una tabla: modelo, qué responde, qué no responde.
+Antes de elegir un modelo revisamos qué ofrece cada alternativa para las dos preguntas del proyecto, que piden algo más que clasificar a un jugador como sano o lesionado. Una respuesta útil necesita el estado actual del jugador, la dinámica de varias semanas hacia adelante y una medida de incertidumbre que permita poner precio al riesgo.
 
-\pendiente{Redactar en F5.}
+El porcentaje de juegos jugados es la referencia habitual y la usamos como línea base. Es fácil de calcular y de comunicar, pero resume la historia de un jugador en un solo número que no cambia con su estado actual. Una regresión logística semanal mejora este punto, porque puede incluir el estado de la semana anterior y otras covariables, aunque predice solo la semana siguiente; para obtener semanas esperadas en todo un horizonte habría que simular, y la estructura de absorción quedaría fuera del modelo.
+
+Los modelos de supervivencia, como el estimador de \textcite{kaplan1958} y la regresión de \textcite{cox1972}, manejan bien la censura y responden cuánto tarda un jugador en lesionarse. Sin embargo, describen una sola transición, de sano a lesionado, y la recuperación o las recaídas requieren extenderlos a varios estados. En otro extremo están los modelos de aprendizaje automático con datos de carga de entrenamiento, que han dado buenos resultados en el fútbol \parencite{rossi2018}. Estos dependen de datos de rastreo que no son públicos en la NFL y son difíciles de explicar a quien toma la decisión.
+
+Los modelos de conteo, Poisson y binomial negativa \parencite{cameron2013}, son la herramienta clásica para la pregunta de la propensión desde \textcite{greenwood1920}. Dicen cuántas lesiones esperar y cuánto varía ese número entre jugadores, pero no describen cuánto dura cada lesión ni en qué estado queda el jugador.
+
+Los modelos multiestado reúnen estas piezas y son el estándar actuarial para los seguros de incapacidad \parencite{haberman1999, dickson2020}. La versión de Markov supone que solo importa el estado actual, mientras que la semi-Markov permite que la duración en el estado cambie el riesgo \parencite{janssen2006}, a costa de más parámetros. La \cref{tab:disponibles} resume la comparación.
+
+\begin{table}[ht]
+  \centering
+  \caption{Modelos disponibles y lo que responden para las preguntas del proyecto.}
+  \label{tab:disponibles}
+  \small
+  \begin{tabular}{L{3.8cm}L{5.0cm}L{5.0cm}}
+    \toprule
+    Modelo & Qué responde & Qué le falta \\
+    \midrule
+    Porcentaje de juegos jugados & Disponibilidad histórica promedio & Estado actual, incertidumbre, dinámica \\
+    Regresión logística semanal & Disponibilidad de la semana siguiente & Horizonte de varias semanas, absorción \\
+    Supervivencia (Kaplan-Meier, Cox) & Tiempo hasta la primera lesión, con censura & Recuperación y recaídas \\
+    Aprendizaje automático con carga & Pronóstico de lesión con datos de rastreo & Datos públicos, explicabilidad \\
+    Conteos Poisson y binomial negativa & Número de lesiones y propensión & Duración y estados \\
+    Multiestado de Markov & Semanas esperadas por estado, absorción, prima & Memoria de la duración \\
+    Multiestado semi-Markov & Lo anterior con riesgo que depende de la duración & Más parámetros y datos \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+Con este antecedente elegimos un modelo multiestado de Markov como base y le agregamos las dos capas bayesianas descritas en la \cref{sec:problema}. La cadena responde directamente las preguntas del proyecto con las herramientas del curso, la credibilidad corrige el ruido de las posiciones con pocos datos y la fragilidad incorpora la propensión que miden los modelos de conteo. La versión semi-Markov queda como alternativa a evaluar con la hipótesis H3, en lugar de adoptarla de entrada.

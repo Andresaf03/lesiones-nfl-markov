@@ -1,17 +1,15 @@
 \section{Hipótesis}\label{sec:hipotesis}
 
-% Cada hipótesis: enunciado formal, prueba que la contrasta y qué implica
-% rechazarla. Un rechazo también es resultado (H3 abre la extensión semi-Markov).
+Las hipótesis contrastan los supuestos que hacen útil al modelo y la ventaja que esperamos frente a la práctica habitual. Las tres primeras ponen a prueba la estructura de Markov, la cuarta la existencia de propensión individual y la quinta el valor predictivo del conjunto. Como el entrenamiento tiene \cifraTransiciones{} transiciones semanales, casi cualquier diferencia resulta estadísticamente significativa. Por esto, cada prueba reporta también un tamaño de efecto que indica si la diferencia importa para las preguntas del proyecto, y un rechazo no invalida automáticamente el modelo.
 
-\begin{enumerate}
-  \item[H1.] La disponibilidad semanal es una cadena de Markov de orden 1.
-    \pendiente{Enunciado formal y prueba de razón de verosimilitud contra orden 2.}
-  \item[H2.] La cadena es homogénea en el tiempo.
-    \pendiente{Primera contra segunda mitad de temporada.}
-  \item[H3.] Los tiempos de permanencia en $\estS$ y en $\estF$ no tienen memoria.
-    \pendiente{Bondad de ajuste geométrica con censura.}
-  \item[H4.] Existe propensión individual a lesionarse.
-    \pendiente{Sobredispersión; Poisson contra binomial negativa.}
-  \item[H5.] El modelo propuesto predice la disponibilidad mejor que el porcentaje de juegos jugados.
-    \pendiente{Log score y MAE fuera de muestra.}
-\end{enumerate}
+\begin{description}
+  \item[H1, orden de la cadena.] La disponibilidad semanal es una cadena de Markov de orden 1, es decir, $\Prob(X_{n+1}=k \mid X_n=j, X_{n-1}=i) = p_{jk}$ para todo estado previo $i$. La contrastamos con la razón de verosimilitud de \textcite{anderson1957} contra una cadena de orden 2. Si se rechaza, el estado de la semana anterior aporta información y la cadena simple pierde algo de memoria relevante.
+
+  \item[H2, homogeneidad temporal.] Las probabilidades de transición son las mismas en la primera mitad de la temporada (semanas 1 a 9) y en la segunda. La contrastamos fila por fila con una prueba de razón de verosimilitud sobre la tabla de periodos contra destinos. Un rechazo indicaría que el calendario cambia el riesgo, por ejemplo por la acumulación de desgaste.
+
+  \item[H3, permanencias sin memoria.] En una cadena de Markov el tiempo que el jugador permanece en un estado sigue una distribución geométrica, que es el análogo discreto de la exponencial del proceso de Poisson. Por lo tanto, el riesgo de salir del estado no depende de cuánto tiempo lleva en él. Lo contrastamos para cada estado comparando el riesgo de salida por duración contra el riesgo constante, con censura a la derecha. Un rechazo mostraría dependencia de la duración y abriría la puerta a un modelo semi-Markov.
+
+  \item[H4, propensión individual.] Dentro de una misma posición, unos jugadores se lesionan más que otros de forma persistente. Si todos tuvieran la misma tasa, el número de lesiones de cada jugador sería Poisson con media proporcional a su exposición y su varianza sería igual a la media. Lo contrastamos con el índice de dispersión y con la razón de verosimilitud entre Poisson y binomial negativa, cuyo valor p usa la mezcla de \textcite{self1987} porque la hipótesis nula está en la frontera del espacio de parámetros.
+
+  \item[H5, valor predictivo.] El modelo propuesto predice la disponibilidad mejor que el porcentaje de juegos jugados. Lo evaluamos fuera de muestra en las temporadas 2024 y 2025, que el ajuste nunca vio, con el \emph{log score} semanal y con el error absoluto medio de las semanas perdidas en una temporada completa. La diferencia entre modelos lleva un intervalo \emph{bootstrap} que remuestrea jugadores, porque las semanas de un mismo jugador no son independientes.
+\end{description}

@@ -12,6 +12,7 @@ Tablas en resultados/tablas/:
     primas.tex               jugadores de ejemplo
     validacion.tex           M0 a M2+M3 en las temporadas de prueba
     validacion_h5.tex        mejoras de M2+M3 con IC90 bootstrap
+    estados_temporada.tex    filas por estado y temporada (entrenamiento y prueba)
     cifras.tex               macros \\cifra... con los números del texto
 """
 
@@ -24,7 +25,7 @@ from collections.abc import Mapping, Sequence
 import polars as pl
 
 from estocastico.config import Config
-from estocastico.lesiones import actuarial, ajuste
+from estocastico.lesiones import actuarial, ajuste, estados
 from estocastico.nucleo import Matriz
 
 log = logging.getLogger(__name__)
@@ -228,7 +229,7 @@ def de_modelo(validacion: pl.DataFrame, modelo: str, columna: str) -> float:
     return float(validacion.filter(pl.col("modelo") == modelo)[columna][0])
 
 
-def cifras(datos: Mapping[str, pl.DataFrame], transiciones: float) -> str:
+def cifras(datos: Mapping[str, pl.DataFrame], transiciones: float, extra: Mapping[str, str]) -> str:
     """Macros con los números que el texto cita; cada una sale de una tabla procesada."""
     riesgo, semanas, validacion = datos["riesgo"], datos["semanas"], datos["validacion"]
     h5, semi = datos["h5"], datos["semi"]
@@ -253,10 +254,83 @@ def cifras(datos: Mapping[str, pl.DataFrame], transiciones: float) -> str:
         "MejoraMaeSup": num(mejora["sup90"]),
         "MejoraMaePct": pct(mejora["diferencia"] / de_modelo(validacion, "M0", "mae_temporada"), 0),
         "MejoraFragilidad": num(fragil["diferencia"], 3),
+        **extra,
     }
     lineas = ["% Generado por `make figuras`; no editar a mano."]
     lineas += [f"\\newcommand{{\\cifra{nombre}}}{{{valor}}}" for nombre, valor in valores.items()]
     return "\n".join(lineas) + "\n"
+
+
+def tabla_estados_temporada(estados: pl.DataFrame, config: Config) -> str:
+    conteo = (
+        estados.group_by("temporada", "estado")
+        .len()
+        .pivot(on="estado", index="temporada", values="len")
+        .fill_null(0)
+        .sort("temporada")
+    )
+    orden = config.estados.todos
+
+    def etiqueta(temporada: int) -> str:
+        uso = "prueba" if temporada in config.muestra.prueba else "entrenamiento"
+        return f"{temporada} ({uso})"
+
+    filas = [
+        [etiqueta(fila["temporada"]), *[f"{fila[e]:,}" for e in orden]]
+        for fila in conteo.iter_rows(named=True)
+    ]
+    return tabular(["Temporada", *orden], filas, "l" + "r" * len(orden))
+
+
+def cifras_muestra(config: Config) -> dict[str, str]:
+    """Evidencia de la selección de temporadas (docs/estados.md), leída de los datos crudos."""
+    rosters = pl.read_parquet(config.rutas.crudos / "rosters_weekly.parquet").filter(
+        pl.col("game_type") == "REG"
+    )
+    activos = (
+        rosters.filter(
+            pl.col("status") == "ACT",
+            pl.col("season").is_between(2016, 2019),
+            pl.col("week") <= 4,
+        )
+        .group_by("season", "week")
+        .len()
+    )
+    inflada = activos.filter(pl.col("season") == 2016, pl.col("week") == 1)["len"][0]
+    resto = activos.filter(~((pl.col("season") == 2016) & (pl.col("week") == 1)))["len"]
+    primera_r01 = rosters.filter(
+        pl.col("season") == 2020, pl.col("status_description_abbr") == "R01"
+    )["week"].min()
+    # Error de tratar toda reserva como lesión (2017-2019), medido donde sí hay
+    # subcódigos y ya sin listas COVID: fracción de filas RES no médicas, 2022-2025.
+    no_medica = (
+        rosters.filter(pl.col("season").is_between(2022, 2025), pl.col("status") == "RES")
+        .group_by("season")
+        .agg((~pl.col("status_description_abbr").is_in(estados.SUBCODIGOS_MEDICOS)).mean())
+        .to_series(1)
+    )
+    return {
+        "ActivosSemanaUno": f"{inflada:,}",
+        "ActivosMinimo": f"{resto.min():,}",
+        "ActivosMaximo": f"{resto.max():,}",
+        "SemanaSubcodigos": str(primera_r01),
+        "ReservaNoMedicaMin": pct(no_medica.min()),
+        "ReservaNoMedicaMax": pct(no_medica.max()),
+    }
+
+
+def cifras_construccion(resumen: pl.DataFrame) -> dict[str, str]:
+    valor = dict(resumen.iter_rows())
+    return {
+        "Filas": f"{valor['filas']:,.0f}",
+        "Cadenas": f"{valor['cadenas']:,.0f}",
+        "JugadoresMuestra": f"{valor['jugadores']:,.0f}",
+        "SubidasPS": f"{valor['subidas_practice_squad']:,.0f}",
+        "DesignacionesPct": pct(valor["designaciones_emparejadas"] / valor["designaciones"]),
+        "FinTemporada": f"{valor['fin_fin_temporada']:,.0f}",
+        "FinSalida": f"{valor['fin_X']:,.0f}",
+        "FinAusencia": f"{valor['fin_ausencia']:,.0f}",
+    }
 
 
 def escribir(nombre: str, contenido: str, config: Config) -> None:
@@ -288,4 +362,10 @@ def ejecutar(config: Config, riesgo: pl.DataFrame) -> None:
         "semi": leer("semi_markov", config),
         "fragilidad": leer("m3_fragilidad", config),
     }
-    escribir("cifras.tex", cifras(datos, float(m1["conteo"].sum())), config)
+    escribir(
+        "estados_temporada.tex",
+        tabla_estados_temporada(leer("estados", config), config),
+        config,
+    )
+    extra = {**cifras_muestra(config), **cifras_construccion(leer("estados_resumen", config))}
+    escribir("cifras.tex", cifras(datos, float(m1["conteo"].sum()), extra), config)
