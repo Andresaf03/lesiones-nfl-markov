@@ -47,7 +47,7 @@ flowchart LR
     G --> I[presentacion/]
 ```
 
-Cada etapa lee y escribe Parquet en `datos/`. Las figuras (PDF) y tablas (`.tex`) van a `resultados/`, y de ahí las toman el documento y la presentación. Ninguna cifra se escribe a mano.
+Cada etapa lee y escribe Parquet en `datos/`. Las figuras (PDF) y tablas (`.tex`) van a `resultados/`, y de ahí las toman el documento y la presentación. Ninguna cifra se escribe a mano: las tablas se insertan con `\tabla{nombre}` y los números sueltos del texto con las macros de `resultados/tablas/cifras.tex` (por ejemplo, `\cifraMejoraMae`).
 
 ## Cómo correrlo
 

@@ -162,8 +162,20 @@ Hackathon ISAC. No se planea nada del proyecto.
   - **M3 aporta fuera de muestra, aunque poco en promedio:** frente a M2, baja el MAE 0.031 semanas (IC90 0.018 a 0.043), con un intervalo que excluye el 0. La mayoría de los jugadores son promedio; la fragilidad pesa en los extremos.
   - **Calibración:** M2+M3 coincide con lo observado en cada decil (por ejemplo, 38.5% predicho contra 39.9% observado). M0 es sobreconfiado: donde predice 99.9% de disponibilidad, se observa 86%.
   - 6 pruebas nuevas, 61 en total: condicionamiento sin X, probabilidad de disponible a mano, log score exacto y su piso, bootstrap degenerado y los filtros de transiciones y cadenas completas.
-- [ ] **E4.2** Figuras PDF y tablas `.tex` en `resultados/` · `feat(figuras): figures and latex tables`
+- [x] **E4.2** Figuras PDF y tablas `.tex` en `resultados/` · `feat(figuras): figures and latex tables`
   - Hecha cuando `make codigo` regenera todo `resultados/` desde cero.
+  - Resultado: `make codigo` corre las 7 etapas en unos 7 s.
+    - **7 figuras:** matriz de la liga, riesgo semanal por posición, riesgo por duración (H3), credibilidad (M3), prima por posición, primas de ejemplo y calibración (H5).
+    - **7 tablas `.tex` con booktabs, más `cifras.tex`:** las macros `\cifra...` llevan al texto cada número que se cita, así que nada se escribe a mano.
+  - Estilo según la guía de visualización:
+    - Paleta azul y naranja validada con su script (ΔE daltonismo 24.7, contraste ≥ 3:1).
+    - Rampa azul de un solo tono, rejilla discreta y leyenda en las figuras de dos series.
+    - Cada figura se revisó renderizada. Se corrigió la leyenda que tapaba la figura de H3 y la notación de la medida de efecto.
+  - Las tablas compilan con el mismo preámbulo del documento (LuaLaTeX).
+  - No se pudo borrar `datos/procesados` antes de la corrida (sin permiso para `rm -rf`). Cada etapa reescribe sus salidas, así que la corrida igual comprueba la cadena completa.
+  - Las salidas son reproducibles byte a byte: dos corridas dan PDF y `.tex` idénticos (sin fecha de creación en los PDF), así que git solo ve cambios reales.
+  - El horizonte de temporada sale de `actuarial.TEMPORADA`, no de un 17 repetido.
+  - 10 pruebas nuevas, 71 en total: escapado de LaTeX, valor p en frontera, la regla de probabilidades, el tabular con booktabs y la lectura de grupos de H4.
 
 ## F5 · Documento (9 a 11 nov)
 
