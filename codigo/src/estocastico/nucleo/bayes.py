@@ -17,15 +17,18 @@ from __future__ import annotations
 from collections.abc import Sequence
 
 import numpy as np
-from scipy.optimize import minimize_scalar
-from scipy.special import gammaln
-from scipy.stats import beta
+from scipy.optimize import minimize, minimize_scalar
+from scipy.special import gammaln, xlogy
+from scipy.stats import beta, gamma
 
 from estocastico.nucleo import Matriz, Vector
 
 # Búsqueda de κ por Bayes empírico, en escala logarítmica.
 KAPPA_MINIMO = 1e-2
 KAPPA_MAXIMO = 1e6
+# Forma de la previa Gamma: a grande = poca variación de tasas entre jugadores.
+A_MINIMO = 1e-3
+A_MAXIMO = 1e6
 
 
 def _validar_referencia(p_referencia: Matriz) -> None:
@@ -142,11 +145,72 @@ def muestrear_matrices(
     return muestras
 
 
-def posterior_gamma(a: float, b: float, conteo: float, exposicion: float) -> tuple[float, float]:
-    """(a + n, b + e)."""
-    raise NotImplementedError("E3.1: posterior Gamma")
+def validar_conteos(conteos: Vector, exposiciones: Vector) -> None:
+    if conteos.shape != exposiciones.shape:
+        raise ValueError("conteos y exposiciones deben tener la misma forma")
+    if (conteos < 0).any() or (exposiciones <= 0).any():
+        raise ValueError("los conteos deben ser ≥ 0 y las exposiciones > 0")
 
 
-def ajustar_gamma_momentos(conteos: Vector, exposiciones: Vector) -> tuple[float, float]:
-    """(a, b) de la previa Gamma por método de momentos sobre tasas n_j / e_j."""
-    raise NotImplementedError("E3.1: previa Gamma por momentos")
+def posterior_gamma(
+    a: float | Vector, b: float | Vector, conteo: Vector, exposicion: Vector
+) -> tuple[Vector, Vector]:
+    """(a + n, b + e); a y b pueden ser escalares o una previa por elemento.
+
+    La media posterior (a + n)/(b + e) es Z·n/e + (1 − Z)·a/b con Z = e/(e + b):
+    la misma credibilidad que la Dirichlet, con b en unidades de exposición.
+    """
+    if (np.asarray(a) <= 0).any() or (np.asarray(b) <= 0).any():
+        raise ValueError("a y b deben ser positivos")
+    return a + conteo, b + exposicion
+
+
+def intervalo_gamma(a: Vector, b: Vector, nivel: float = 0.9) -> tuple[Vector, Vector]:
+    """Intervalo de credibilidad de λ ~ Gamma(a, b) (b es tasa, no escala)."""
+    if not 0 < nivel < 1:
+        raise ValueError("el nivel debe estar entre 0 y 1")
+    cola = (1 - nivel) / 2
+    return gamma.ppf(cola, a, scale=1 / b), gamma.ppf(1 - cola, a, scale=1 / b)
+
+
+def log_verosimilitud_gamma_poisson(
+    conteos: Vector, exposiciones: Vector, a: float, b: float
+) -> float:
+    """log P(n | a, b) de la binomial negativa que sale de integrar λ ~ Gamma(a, b):
+    log Γ(a + n) − log Γ(a) − log n! + a log(b/(b + e)) + n log(e/(b + e))."""
+    n, e = conteos, exposiciones
+    return float(
+        (
+            gammaln(a + n)
+            - gammaln(a)
+            - gammaln(n + 1)
+            + a * np.log(b / (b + e))
+            + xlogy(n, e / (b + e))
+        ).sum()
+    )
+
+
+def ajustar_gamma(conteos: Vector, exposiciones: Vector) -> tuple[float, float]:
+    """Previa Gamma(a, b) por Bayes empírico: máxima verosimilitud de la binomial negativa.
+
+    Si no hay más variación que la de Poisson, a se va a su tope (A_MAXIMO):
+    todos los jugadores tendrían la misma tasa a/b.
+    """
+    validar_conteos(conteos, exposiciones)
+    tasa = conteos.sum() / exposiciones.sum()
+    if tasa <= 0:
+        raise ValueError("sin eventos no hay tasa que ajustar")
+    resultado = minimize(
+        lambda theta: (
+            -log_verosimilitud_gamma_poisson(
+                conteos, exposiciones, np.exp(theta[0]), np.exp(theta[1])
+            )
+        ),
+        x0=np.log([1.0, 1.0 / tasa]),
+        method="L-BFGS-B",
+        bounds=[(np.log(A_MINIMO), np.log(A_MAXIMO)), (None, None)],
+    )
+    if not resultado.success:
+        raise RuntimeError(f"no convergió el ajuste Gamma: {resultado.message}")
+    a, b = np.exp(resultado.x)
+    return float(a), float(b)

@@ -1,4 +1,4 @@
-"""Etapa `ajustar`: M1 agrupado y M2 por posición (M3 fragilidad llega en E3.1).
+"""Etapa `ajustar`: M1 agrupado, M2 por posición y M3 fragilidad por jugador.
 
     M1  P̂ por máxima verosimilitud con todas las transiciones de entrenamiento.
     M2  por grupo de posición g y fila de origen i: α_g,i = κ_i·p̂_liga,i + n_g,i.
@@ -6,13 +6,18 @@
         por fila porque la escala cambia mucho entre filas (PLAN.md, E2.2).
     M3  lesiones por jugador N_j ~ Poisson(λ_j e_j), λ_j ~ Gamma(a_g, b_g);
         posterior Gamma(a_g + n_j, b_g + e_j). Una lesión es una transición
-        S → {L, F, R}; la exposición e_j son semanas en S.
+        S → {L, F, R}; la exposición e_j son las transiciones observadas desde
+        S (semanas sano con semana siguiente). (a_g, b_g) por Bayes empírico.
 X es absorbente por definición: su fila es e_X y no se estima.
 
-Salidas en datos/procesados/, en formato largo (una fila por transición):
+Salidas en datos/procesados/:
     m1_transiciones.parquet  origen, destino, conteo, p
     m2_transiciones.parquet  grupo, origen, destino, conteo, kappa, z,
                              alpha, media, inf90, sup90
+    m3_previas.parquet       grupo, a, b, tasa_media, cv
+    m3_fragilidad.parquet    gsis_id, grupo, lesiones, exposicion, tasa_cruda,
+                             a_post, b_post, z, lambda_media, lambda_inf90,
+                             lambda_sup90, fragilidad (λ posterior / tasa del grupo)
 """
 
 from __future__ import annotations
@@ -163,9 +168,52 @@ def resumir(p_liga: Matriz, grupos: Mapping[str, Matriz], m2: AjusteM2, config: 
         )
 
 
-def ajustar_m3(estados: pl.DataFrame, config: Config) -> pl.DataFrame:
-    """Una fila por jugador: grupo, n_lesiones, exposicion, a_post, b_post."""
-    raise NotImplementedError("E3.1: M3 fragilidad")
+def lesiones_por_jugador(estados: pl.DataFrame) -> pl.DataFrame:
+    """Por jugador: grupo más frecuente, lesiones (S → L, F o R) y exposición (pasos desde S)."""
+    desde_sano = (
+        estados.sort("cadena", "paso")
+        .with_columns(pl.col("estado").shift(-1).over("cadena").alias("destino"))
+        .filter(pl.col("estado") == "S", pl.col("destino").is_not_null())
+    )
+    return (
+        desde_sano.group_by("gsis_id")
+        .agg(
+            pl.col("grupo_posicion").mode().sort().first().alias("grupo"),
+            pl.col("destino").is_in(LESION).sum().cast(pl.Int64).alias("lesiones"),
+            pl.len().cast(pl.Int64).alias("exposicion"),
+        )
+        .sort("gsis_id")
+    )
+
+
+def ajustar_m3(jugadores: pl.DataFrame) -> tuple[pl.DataFrame, pl.DataFrame]:
+    """Previa Gamma(a_g, b_g) por grupo (Bayes empírico) y posterior de cada jugador."""
+    previas = []
+    for (g,), datos in jugadores.group_by("grupo", maintain_order=True):
+        a, b = bayes.ajustar_gamma(
+            datos["lesiones"].to_numpy().astype(float), datos["exposicion"].to_numpy().astype(float)
+        )
+        previas.append({"grupo": g, "a": a, "b": b, "tasa_media": a / b, "cv": 1 / np.sqrt(a)})
+    previa = pl.DataFrame(previas).sort("grupo")
+    tabla = jugadores.join(previa.select("grupo", "a", "b"), on="grupo")
+    # Cada jugador trae la previa de su grupo.
+    a_post, b_post = bayes.posterior_gamma(
+        tabla["a"].to_numpy(),
+        tabla["b"].to_numpy(),
+        tabla["lesiones"].to_numpy(),
+        tabla["exposicion"].to_numpy(),
+    )
+    inferior, superior = bayes.intervalo_gamma(a_post, b_post, NIVEL_INTERVALO)
+    fragilidad = tabla.with_columns(
+        (pl.col("lesiones") / pl.col("exposicion")).alias("tasa_cruda"),
+        pl.Series("a_post", a_post),
+        pl.Series("b_post", b_post),
+        (pl.col("exposicion") / (pl.col("exposicion") + pl.col("b"))).alias("z"),
+        pl.Series("lambda_media", a_post / b_post),
+        pl.Series("lambda_inf90", inferior),
+        pl.Series("lambda_sup90", superior),
+    ).with_columns((pl.col("lambda_media") / (pl.col("a") / pl.col("b"))).alias("fragilidad"))
+    return fragilidad.drop("a", "b"), previa
 
 
 def ejecutar(config: Config) -> None:
@@ -187,3 +235,29 @@ def ejecutar(config: Config) -> None:
         len(config.muestra.entrenamiento),
     )
     resumir(p_liga, grupos, m2, config)
+    fragilidad, previas = ajustar_m3(lesiones_por_jugador(estados))
+    previas.write_parquet(procesados / "m3_previas.parquet")
+    fragilidad.write_parquet(procesados / "m3_fragilidad.parquet")
+    resumir_m3(fragilidad, previas)
+
+
+def resumir_m3(fragilidad: pl.DataFrame, previas: pl.DataFrame) -> None:
+    """Previas por grupo y el contraste entre ranking crudo y ranking con credibilidad."""
+    for g, _a, b, tasa, cv in previas.iter_rows():
+        log.info(
+            "M3 %s: tasa media %.2f%% por semana sano, CV entre jugadores %.2f, b = %.0f semanas",
+            g.ljust(4),
+            100 * tasa,
+            cv,
+            b,
+        )
+    columnas = ["gsis_id", "grupo", "lesiones", "exposicion", "tasa_cruda", "lambda_media", "z"]
+    with pl.Config(tbl_rows=10, tbl_width_chars=140, tbl_hide_dataframe_shape=True):
+        log.info(
+            "M3, los 5 más propensos por tasa cruda:\n%s",
+            fragilidad.sort("tasa_cruda", "exposicion", descending=True).head(5).select(columnas),
+        )
+        log.info(
+            "M3, los 5 más propensos por media posterior:\n%s",
+            fragilidad.sort("lambda_media", descending=True).head(5).select(columnas),
+        )

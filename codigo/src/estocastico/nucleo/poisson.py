@@ -15,22 +15,45 @@ from __future__ import annotations
 
 import numpy as np
 import polars as pl
-from scipy.special import xlogy
+from scipy.special import gammaln, xlogy
 from scipy.stats import chi2
 
-from estocastico.nucleo import Vector
+from estocastico.nucleo import Vector, bayes
 
 
 def prueba_dispersion(conteos: Vector, exposiciones: Vector) -> tuple[float, int, float]:
-    """H4: índice de dispersión. Devuelve (D, gl, valor p)."""
-    raise NotImplementedError("E3.1: prueba de dispersión")
+    """H4: ¿los conteos varían más de lo que permite una tasa común?
+
+    Con λ̂ = Σn / Σe, D = Σ (n_j − λ̂ e_j)² / (λ̂ e_j) ~ χ²(m − 1) bajo Poisson.
+    D / gl cerca de 1 es Poisson puro; mayor que 1 es sobredispersión.
+    Devuelve (D, gl, valor p).
+    """
+    bayes.validar_conteos(conteos, exposiciones)
+    esperado = conteos.sum() / exposiciones.sum() * exposiciones
+    d = float(((conteos - esperado) ** 2 / esperado).sum())
+    gl = len(conteos) - 1
+    return d, gl, float(chi2.sf(d, gl))
+
+
+def log_verosimilitud_poisson(conteos: Vector, exposiciones: Vector, tasa: float) -> float:
+    media = tasa * exposiciones
+    return float((xlogy(conteos, media) - media - gammaln(conteos + 1)).sum())
 
 
 def prueba_poisson_vs_binomial_negativa(
     conteos: Vector, exposiciones: Vector
-) -> tuple[float, float]:
-    """H4: razón de verosimilitud Poisson contra Gamma-Poisson. Devuelve (estadístico, p)."""
-    raise NotImplementedError("E3.1: Poisson contra binomial negativa")
+) -> tuple[float, float, tuple[float, float]]:
+    """H4: razón de verosimilitud de la tasa común (Poisson) contra la Gamma-Poisson.
+
+    Bajo H0 la varianza de la Gamma es 0, en la frontera del espacio, así que el
+    valor p usa la mezcla ½χ²_0 + ½χ²_1 (Self y Liang, 1987).
+    Devuelve (estadístico, valor p, (a, b) de la Gamma ajustada).
+    """
+    a, b = bayes.ajustar_gamma(conteos, exposiciones)
+    poisson = log_verosimilitud_poisson(conteos, exposiciones, conteos.sum() / exposiciones.sum())
+    mezcla = bayes.log_verosimilitud_gamma_poisson(conteos, exposiciones, a, b)
+    estadistico = max(0.0, 2 * (mezcla - poisson))
+    return estadistico, float(0.5 * chi2.sf(estadistico, 1)), (a, b)
 
 
 def permanencias(

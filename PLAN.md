@@ -107,7 +107,15 @@ Etapas de la CLI: `descargar → estados → ajustar → hipotesis → actuarial
 
 ## F3 · Fragilidad y actuarial (3 a 4 nov)
 
-- [ ] **E3.1** `nucleo/poisson.py`, M3 Gamma-Poisson por jugador y H4 · `feat(fragilidad): gamma-poisson frailty and overdispersion test`
+- [x] **E3.1** `nucleo/poisson.py`, M3 Gamma-Poisson por jugador y H4 · `feat(fragilidad): gamma-poisson frailty and overdispersion test`
+  - Resultado: M3 ajusta la previa Gamma de cada grupo por Bayes empírico (máxima verosimilitud de la binomial negativa) y el posterior de 4,522 jugadores. Salen `m3_previas.parquet` y `m3_fragilidad.parquet`.
+    - El coeficiente de variación de la tasa entre jugadores va de 0.40 (TE) a 0.76 (ST).
+    - b va de 37 a 114 semanas: con esa exposición, el historial propio del jugador ya pesa lo mismo que su posición (Z = 0.5).
+    - El ranking crudo de "más propensos" lo encabezan jugadores con 1 o 2 semanas observadas y 100% de lesión (Z ≈ 0.02). El posterior los regresa a ~8%. Con credibilidad, los más propensos son OL con 14 lesiones en ~45 semanas: λ ≈ 0.20, más de 3 veces su grupo.
+  - **H4:** se rechaza en los 9 grupos.
+    - El índice de dispersión D/gl va de 1.3 a 2.0, y la binomial negativa gana a Poisson con p < 0.003 en todos.
+    - El jugador propenso existe. Salvedad: la exposición está en semanas, no en jugadas, y parte de la heterogeneidad puede ser el rol (titular contra suplente).
+  - 12 pruebas nuevas, 49 en total. Incluyen el conjugado Gamma y su credibilidad, cuantiles exactos, la recuperación de (a, b) simulados, Poisson contra Gamma-Poisson simulados y la exposición por jugador hecha a mano.
 - [ ] **E3.2** `lesiones/actuarial.py`: semanas esperadas, prima pura, distribución posterior y recargo · `feat(actuarial): expected availability and insurance premium`
   - Hecha cuando existe la tabla de primas para 3 o 4 jugadores de ejemplo.
 

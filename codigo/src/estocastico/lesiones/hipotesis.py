@@ -1,8 +1,10 @@
-"""Etapa `hipotesis`: H1 a H3 (H4 llega en E3.1; H5 vive en `validacion`).
+"""Etapa `hipotesis`: H1 a H4 (H5 vive en `validacion`).
 
     H1  Markov de orden 1 contra orden 2       nucleo.markov.razon_verosimilitud_orden
     H2  homogeneidad: semanas 1-9 contra 10+   nucleo.markov.homogeneidad_por_fila
     H3  permanencias geométricas por estado    nucleo.poisson.prueba_geometrica
+    H4  propensión individual, por grupo       nucleo.poisson.prueba_dispersion y
+                                               prueba_poisson_vs_binomial_negativa
 
 Con más de 180 mil transiciones casi cualquier diferencia es significativa, así
 que cada prueba reporta también el tamaño del efecto:
@@ -10,6 +12,8 @@ que cada prueba reporta también el tamaño del efecto:
             0 significa que el modelo más complejo apenas predice mejor.
     H3      máx |h_t − q̂|: cuánto se aleja el riesgo por duración del riesgo
             constante de la geométrica.
+    H4      D / gl (índice de dispersión; 1 es Poisson puro) y CV = 1/√a, la
+            variación relativa de la tasa de lesión entre jugadores del grupo.
 
 Salidas en datos/procesados/:
     hipotesis.parquet           hipotesis, detalle, estadistico, gl, valor_p,
@@ -122,12 +126,36 @@ def h3_permanencias(
     return resultados, pl.concat(tablas).select("estado", pl.exclude("estado"))
 
 
+def h4_propension(estados: pl.DataFrame) -> list[dict[str, object]]:
+    """¿Hay jugadores más propensos que otros de su misma posición, o todo es azar?"""
+    jugadores = ajuste.lesiones_por_jugador(estados)
+    salida = []
+    for (grupo,), datos in jugadores.group_by("grupo", maintain_order=True):
+        n = datos["lesiones"].to_numpy().astype(float)
+        e = datos["exposicion"].to_numpy().astype(float)
+        d, gl, p_d = poisson.prueba_dispersion(n, e)
+        lr, p_lr, (a, _) = poisson.prueba_poisson_vs_binomial_negativa(n, e)
+        detalle = f"{grupo} ({datos.height:,} jugadores)"
+        salida.append(resultado("H4", f"dispersión {detalle}", d, gl, p_d, d / gl, "D / gl"))
+        salida.append(
+            resultado("H4", f"Poisson vs BN {detalle}", lr, 1, p_lr, 1 / np.sqrt(a), "CV")
+        )
+    return sorted(salida, key=lambda fila: str(fila["detalle"]))
+
+
 def ejecutar(config: Config) -> None:
     estados = ajuste.entrenamiento(config)
     h3, riesgo = h3_permanencias(estados, config)
-    tabla = pl.DataFrame([*h1_orden(estados, config), *h2_homogeneidad(estados, config), *h3])
+    tabla = pl.DataFrame(
+        [
+            *h1_orden(estados, config),
+            *h2_homogeneidad(estados, config),
+            *h3,
+            *h4_propension(estados),
+        ]
+    )
     procesados = config.rutas.procesados
     tabla.write_parquet(procesados / "hipotesis.parquet")
     riesgo.write_parquet(procesados / "riesgo_permanencia.parquet")
-    with pl.Config(tbl_rows=20, tbl_width_chars=160, fmt_str_lengths=40):
+    with pl.Config(tbl_rows=40, tbl_width_chars=160, fmt_str_lengths=40):
         log.info("resultados:\n%s", tabla.drop("medida_efecto"))

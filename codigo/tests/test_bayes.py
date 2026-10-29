@@ -73,3 +73,59 @@ def test_rechaza_referencia_que_no_es_distribucion() -> None:
 def test_rechaza_conteos_fuera_del_soporte_de_la_referencia() -> None:
     with pytest.raises(ValueError, match="probabilidad de referencia 0"):
         by.log_verosimilitud_marginal(10.0, [np.array([[3.0, 1.0]])], np.array([[1.0, 0.0]]))
+
+
+def test_posterior_gamma_es_forma_de_credibilidad() -> None:
+    a, b, n, e = 3.0, 50.0, np.array([4.0, 0.0]), np.array([30.0, 10.0])
+    a_post, b_post = by.posterior_gamma(a, b, n, e)
+    z = e / (e + b)
+    np.testing.assert_allclose(a_post / b_post, z * n / e + (1 - z) * a / b)
+
+
+def test_intervalo_gamma_exacto_con_exponencial() -> None:
+    # Gamma(1, 1) es Exponencial(1): cuantiles −log(1 − q).
+    inferior, superior = by.intervalo_gamma(np.array([1.0]), np.array([1.0]), nivel=0.9)
+    np.testing.assert_allclose([inferior[0], superior[0]], [-np.log(0.95), np.log(20)])
+
+
+def test_bayes_empirico_gamma_recupera_a_y_b() -> None:
+    rng = np.random.default_rng(20261029)
+    a, b = 4.0, 60.0
+    exposicion = rng.integers(20, 100, size=3000).astype(float)
+    conteos = rng.poisson(rng.gamma(a, 1 / b, size=3000) * exposicion).astype(float)
+    a_hat, b_hat = by.ajustar_gamma(conteos, exposicion)
+    assert a_hat == pytest.approx(a, rel=0.3)
+    assert b_hat == pytest.approx(b, rel=0.3)
+
+
+@pytest.mark.parametrize("semilla", [3, 6])
+def test_sin_heterogeneidad_la_variacion_estimada_es_minima(semilla: int) -> None:
+    # Con una tasa común, el azar puede dejar algo de sobredispersión (a finito)
+    # o subdispersión (a al tope); en ambos casos el CV estimado es chico.
+    rng = np.random.default_rng(semilla)
+    exposicion = rng.integers(20, 100, size=2000).astype(float)
+    conteos = rng.poisson(0.06 * exposicion).astype(float)
+    a_hat, _ = by.ajustar_gamma(conteos, exposicion)
+    assert 1 / np.sqrt(a_hat) < 0.2
+
+
+def test_subdispersion_lleva_la_forma_al_tope() -> None:
+    # Conteos exactamente proporcionales a la exposición: menos variación que Poisson.
+    exposicion = np.array([20.0, 40.0, 60.0, 80.0] * 50)
+    a_hat, _ = by.ajustar_gamma(0.05 * exposicion, exposicion)
+    assert a_hat == pytest.approx(by.A_MAXIMO, rel=0.01)
+
+
+@pytest.mark.parametrize(
+    ("conteos", "exposiciones", "mensaje"),
+    [
+        ([1.0, 2.0], [10.0, 0.0], "exposiciones > 0"),
+        ([-1.0, 2.0], [10.0, 5.0], "≥ 0"),
+        ([1.0, 2.0], [10.0], "misma forma"),
+    ],
+)
+def test_rechaza_conteos_invalidos(
+    conteos: list[float], exposiciones: list[float], mensaje: str
+) -> None:
+    with pytest.raises(ValueError, match=mensaje):
+        by.ajustar_gamma(np.array(conteos), np.array(exposiciones))

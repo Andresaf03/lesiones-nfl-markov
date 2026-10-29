@@ -83,3 +83,21 @@ def test_rechaza_riesgo_degenerado() -> None:
     tabla = pl.DataFrame({"t": [1, 2], "en_riesgo": [10, 5], "salidas": [0, 0]})
     with pytest.raises(ValueError, match="nada que probar"):
         ps.prueba_geometrica(tabla.with_columns(riesgo=pl.lit(0.0)))
+
+
+def _conteos(heterogeneos: bool, semilla: int) -> tuple[np.ndarray, np.ndarray]:
+    rng = np.random.default_rng(semilla)
+    exposicion = rng.integers(20, 100, size=1500).astype(float)
+    tasa = rng.gamma(2.0, 0.06 / 2.0, size=1500) if heterogeneos else np.full(1500, 0.06)
+    return rng.poisson(tasa * exposicion).astype(float), exposicion
+
+
+@pytest.mark.parametrize("heterogeneos", [False, True], ids=["poisson", "gamma-poisson"])
+def test_dispersion_y_binomial_negativa_detectan_propension(heterogeneos: bool) -> None:
+    conteos, exposicion = _conteos(heterogeneos, semilla=8)
+    d, gl, p_d = ps.prueba_dispersion(conteos, exposicion)
+    _, p_lr, _ = ps.prueba_poisson_vs_binomial_negativa(conteos, exposicion)
+    if heterogeneos:
+        assert d / gl > 1.5 and p_d < 1e-6 and p_lr < 1e-6
+    else:
+        assert d / gl == pytest.approx(1.0, abs=0.15) and p_d > 0.01 and p_lr > 0.01
