@@ -6,26 +6,31 @@ Poisson vs BN  razón de verosimilitud con el parámetro en la frontera;
                valor p con la mezcla ½χ²_0 + ½χ²_1.
 Permanencias   en una cadena de Markov la permanencia en i es
                Geométrica(1 − p_ii): el análogo discreto de la exponencial
-               del proceso de Poisson (sin memoria).
+               del proceso de Poisson. Su riesgo de salir es constante (sin
+               memoria); si el riesgo cambia con la duración, la cadena no es
+               de Markov en ese estado.
 """
 
 from __future__ import annotations
 
+import numpy as np
 import polars as pl
+from scipy.special import xlogy
+from scipy.stats import chi2
 
 from estocastico.nucleo import Vector
 
 
 def prueba_dispersion(conteos: Vector, exposiciones: Vector) -> tuple[float, int, float]:
     """H4: índice de dispersión. Devuelve (D, gl, valor p)."""
-    raise NotImplementedError("F3: prueba de dispersión")
+    raise NotImplementedError("E3.1: prueba de dispersión")
 
 
 def prueba_poisson_vs_binomial_negativa(
     conteos: Vector, exposiciones: Vector
 ) -> tuple[float, float]:
     """H4: razón de verosimilitud Poisson contra Gamma-Poisson. Devuelve (estadístico, p)."""
-    raise NotImplementedError("F3: Poisson contra binomial negativa")
+    raise NotImplementedError("E3.1: Poisson contra binomial negativa")
 
 
 def permanencias(
@@ -36,13 +41,82 @@ def permanencias(
     paso: str = "paso",
     estado: str = "estado",
 ) -> pl.DataFrame:
-    """Rachas consecutivas en `estado_objetivo`: columnas `longitud` y `censurada`.
+    """Rachas maximales en `estado_objetivo`: columnas unidad, inicio, longitud, completa.
 
-    Una racha que llega al último paso observado de la unidad está censurada.
+    `longitud` cuenta los pasos en el estado; `completa` dice si se observa la
+    salida. Una racha que llega al último paso de la unidad está censurada. Las
+    rachas que empiezan en el primer paso de la unidad se descartan: ya venían
+    de antes y no se conoce cuándo empezaron (truncamiento por la izquierda).
     """
-    raise NotImplementedError("F2: rachas de permanencia")
+    ordenado = secuencias.sort(unidad, paso).with_columns(
+        (pl.col(estado) != pl.col(estado).shift(1).over(unidad))
+        .fill_null(True)
+        .cum_sum()
+        .over(unidad)
+        .alias("_racha"),
+        pl.col(paso).min().over(unidad).alias("_primero"),
+        pl.col(paso).max().over(unidad).alias("_ultimo"),
+    )
+    return (
+        ordenado.filter(pl.col(estado) == estado_objetivo)
+        .group_by(unidad, "_racha")
+        .agg(
+            pl.col(paso).min().alias("inicio"),
+            pl.col(paso).max().alias("fin"),
+            pl.len().alias("longitud"),
+            pl.col("_primero").first(),
+            pl.col("_ultimo").first(),
+        )
+        .filter(pl.col("inicio") > pl.col("_primero"))
+        .select(unidad, "inicio", "longitud", (pl.col("fin") < pl.col("_ultimo")).alias("completa"))
+        .sort(unidad, "inicio")
+    )
 
 
-def prueba_geometrica(longitudes: Vector, censuradas: Vector) -> tuple[float, int, float]:
-    """H3: bondad de ajuste geométrica con censura a la derecha. Devuelve (χ², gl, p)."""
-    raise NotImplementedError("F2: prueba geométrica")
+def tabla_riesgo(rachas: pl.DataFrame, max_duracion: int) -> pl.DataFrame:
+    """Riesgo discreto de salir tras t pasos: h_t = salidas_t / en_riesgo_t.
+
+    Una racha completa de longitud L aporta transiciones observadas en
+    t = 1..L y sale en t = L; una censurada de longitud L solo se vio quedarse
+    en t = 1..L−1. El renglón t = max_duracion junta todas las duraciones
+    ≥ max_duracion (en riesgo = pasos observados desde ahí).
+    """
+    if max_duracion < 2:
+        raise ValueError("max_duracion debe ser al menos 2")
+    # Entero con signo: `pl.len()` da u32 y restar desbordaría en vez de dar negativos.
+    longitud = rachas["longitud"].to_numpy().astype(np.int64)
+    completa = rachas["completa"].to_numpy().astype(bool)
+    observadas = np.where(completa, longitud, longitud - 1)
+    filas = []
+    for t in range(1, max_duracion):
+        filas.append((t, int((observadas >= t).sum()), int((completa & (longitud == t)).sum())))
+    filas.append(
+        (
+            max_duracion,
+            int(np.clip(observadas - (max_duracion - 1), 0, None).sum()),
+            int((completa & (longitud >= max_duracion)).sum()),
+        )
+    )
+    tabla = pl.DataFrame(filas, schema=["t", "en_riesgo", "salidas"], orient="row")
+    return tabla.with_columns((pl.col("salidas") / pl.col("en_riesgo")).alias("riesgo"))
+
+
+def prueba_geometrica(tabla: pl.DataFrame) -> tuple[float, int, float, float]:
+    """H3: ¿el riesgo de salir es constante (permanencia geométrica, sin memoria)?
+
+    Razón de verosimilitud del riesgo constante q̂ = Σ salidas / Σ en riesgo
+    contra un riesgo libre por duración:
+        G² = 2 Σ_t [d_t log(h_t / q̂) + (r_t − d_t) log((1 − h_t) / (1 − q̂))]
+    con gl = (renglones con riesgo) − 1. Devuelve (G², gl, valor p, q̂).
+    """
+    vigentes = tabla.filter(pl.col("en_riesgo") > 0)
+    en_riesgo = vigentes["en_riesgo"].to_numpy().astype(float)
+    salidas = vigentes["salidas"].to_numpy().astype(float)
+    q = salidas.sum() / en_riesgo.sum()
+    if not 0 < q < 1:
+        raise ValueError(f"el riesgo constante q̂ = {q} no deja nada que probar")
+    h = salidas / en_riesgo
+    quedan = en_riesgo - salidas
+    g2 = 2 * float((xlogy(salidas, h / q) + xlogy(quedan, (1 - h) / (1 - q))).sum())
+    gl = len(vigentes) - 1
+    return g2, gl, float(chi2.sf(g2, gl)) if gl > 0 else float("nan"), float(q)

@@ -16,6 +16,8 @@ from collections.abc import Sequence
 import numpy as np
 import polars as pl
 from scipy.sparse.csgraph import connected_components
+from scipy.special import xlogy
+from scipy.stats import chi2
 
 from estocastico.nucleo import Matriz, Vector
 
@@ -45,22 +47,54 @@ def contar_transiciones(
 
     Un hueco en `paso` corta la secuencia: no se inventan transiciones.
     """
+    _validar_estados(secuencias, estados, estado)
+    return _matriz_de_conteos(_pares(secuencias, unidad, paso, estado), estado, estados)
+
+
+def contar_transiciones_por(
+    secuencias: pl.DataFrame,
+    estados: Sequence[str],
+    por: str,
+    *,
+    unidad: str = "unidad",
+    paso: str = "paso",
+    estado: str = "estado",
+) -> dict[object, Matriz]:
+    """Conteos n_ij separados por el valor de `por` en el paso de origen.
+
+    La transición t → t+1 cuenta en el grupo del paso t, así que ninguna se
+    pierde en la frontera entre grupos (por ejemplo, de la semana 9 a la 10).
+    """
+    _validar_estados(secuencias, estados, estado)
+    pares = _pares(secuencias, unidad, paso, estado)
+    return {
+        valor: _matriz_de_conteos(pares.filter(pl.col(por) == valor), estado, estados)
+        for valor in sorted(pares[por].unique().to_list())
+    }
+
+
+def _validar_estados(secuencias: pl.DataFrame, estados: Sequence[str], estado: str) -> None:
     desconocidos = set(secuencias[estado].unique().to_list()) - set(estados)
     if desconocidos:
         raise ValueError(f"estados fuera del espacio {list(estados)}: {sorted(desconocidos)}")
-    indice = {e: i for i, e in enumerate(estados)}
-    pares = (
+
+
+def _pares(secuencias: pl.DataFrame, unidad: str, paso: str, estado: str) -> pl.DataFrame:
+    """Una fila por transición observada, con su destino en `_destino`."""
+    return (
         secuencias.sort(unidad, paso)
         .with_columns(
             pl.col(estado).shift(-1).over(unidad).alias("_destino"),
             pl.col(paso).shift(-1).over(unidad).alias("_paso_destino"),
         )
         .filter(pl.col("_paso_destino") == pl.col(paso) + 1)
-        .group_by(estado, "_destino")
-        .len()
     )
+
+
+def _matriz_de_conteos(pares: pl.DataFrame, estado: str, estados: Sequence[str]) -> Matriz:
+    indice = {e: i for i, e in enumerate(estados)}
     conteos = np.zeros((len(estados), len(estados)))
-    for origen, destino, n in pares.iter_rows():
+    for origen, destino, n in pares.group_by(estado, "_destino").len().iter_rows():
         conteos[indice[origen], indice[destino]] = n
     return conteos
 
@@ -193,19 +227,75 @@ def contar_transiciones_orden2(
     estado: str = "estado",
 ) -> np.ndarray:
     """Conteos n_ijk de tripletas consecutivas i → j → k; arreglo de forma (m, m, m)."""
-    raise NotImplementedError("E2.4: conteo de transiciones de orden 2")
+    _validar_estados(secuencias, estados, estado)
+    indice = {e: i for i, e in enumerate(estados)}
+    tripletas = (
+        secuencias.sort(unidad, paso)
+        .with_columns(
+            pl.col(estado).shift(-1).over(unidad).alias("_e1"),
+            pl.col(estado).shift(-2).over(unidad).alias("_e2"),
+            pl.col(paso).shift(-1).over(unidad).alias("_p1"),
+            pl.col(paso).shift(-2).over(unidad).alias("_p2"),
+        )
+        .filter(pl.col("_p1") == pl.col(paso) + 1, pl.col("_p2") == pl.col(paso) + 2)
+        .group_by(estado, "_e1", "_e2")
+        .len()
+    )
+    conteos = np.zeros((len(estados),) * 3)
+    for i, j, k, n in tripletas.iter_rows():
+        conteos[indice[i], indice[j], indice[k]] = n
+    return conteos
 
 
-def razon_verosimilitud_orden(
-    conteos_orden1: Matriz, conteos_orden2: np.ndarray
-) -> tuple[float, int, float]:
-    """H1: G² = 2 Σ n_ijk log(p̂_ijk / p̂_jk) contra Markov de orden 1.
+def razon_verosimilitud_orden(conteos_orden2: np.ndarray) -> tuple[float, int, float]:
+    """H1 (Anderson y Goodman, 1957): orden 1 contra orden 2.
 
-    Anderson y Goodman (1957). Devuelve (G², grados de libertad, valor p).
+    H0: p_ijk = p_jk, es decir, el estado previo i no cambia la transición
+    j → k. Con n_ijk las tripletas observadas,
+        G² = 2 Σ n_ijk log(n_ijk n_·j· / (n_ij· n_·jk)) ~ χ²(gl),
+        gl = Σ_j (a_j − 1)(b_j − 1),
+    con a_j los orígenes i y b_j los destinos k observados alrededor de j (los
+    ceros estructurales no cuentan). Devuelve (G², gl, valor p).
     """
-    raise NotImplementedError("E2.4: razón de verosimilitud de orden")
+    n = conteos_orden2
+    n_ij = n.sum(axis=2, keepdims=True)
+    n_jk = n.sum(axis=0, keepdims=True)
+    n_j = n.sum(axis=(0, 2))[None, :, None]
+    razon = np.divide(n * n_j, n_ij * n_jk, out=np.ones_like(n), where=n > 0)
+    g2 = 2 * float(xlogy(n, razon).sum())
+    origenes = (n.sum(axis=2) > 0).sum(axis=0)
+    destinos = (n.sum(axis=0) > 0).sum(axis=1)
+    gl = int((np.clip(origenes - 1, 0, None) * np.clip(destinos - 1, 0, None)).sum())
+    return g2, gl, float(chi2.sf(g2, gl)) if gl > 0 else float("nan")
+
+
+def homogeneidad_por_fila(conteos_por_periodo: Sequence[Matriz]) -> list[tuple[float, int, float]]:
+    """H2 fila por fila: ¿la fila i es la misma en todos los periodos?
+
+    Para cada fila i, tabla periodos × destinos con
+        G² = 2 Σ_t Σ_j n_ij(t) log(n_ij(t) / e_ij(t)),
+    e_ij(t) el esperado si todos los periodos comparten la fila agrupada, y
+    gl = (T_i − 1)(c_i − 1) con los periodos y destinos observados. Una fila
+    sin variación posible da (0, 0, NaN).
+    """
+    conteos = np.stack(conteos_por_periodo)
+    resultados = []
+    for i in range(conteos.shape[1]):
+        tabla = conteos[:, i, :]
+        tabla = tabla[tabla.sum(axis=1) > 0][:, tabla.sum(axis=0) > 0]
+        gl = (tabla.shape[0] - 1) * (tabla.shape[1] - 1) if tabla.size else 0
+        if gl <= 0:
+            resultados.append((0.0, 0, float("nan")))
+            continue
+        esperado = tabla.sum(axis=1, keepdims=True) * tabla.sum(axis=0, keepdims=True) / tabla.sum()
+        g2 = 2 * float(xlogy(tabla, tabla / esperado).sum())
+        resultados.append((g2, gl, float(chi2.sf(g2, gl))))
+    return resultados
 
 
 def prueba_homogeneidad(conteos_por_periodo: Sequence[Matriz]) -> tuple[float, int, float]:
-    """H2: ji cuadrada de igualdad de filas entre periodos. Devuelve (χ², gl, valor p)."""
-    raise NotImplementedError("E2.4: prueba de homogeneidad temporal")
+    """H2 para la cadena completa: suma de las pruebas por fila. Devuelve (G², gl, valor p)."""
+    filas = homogeneidad_por_fila(conteos_por_periodo)
+    g2 = sum(f[0] for f in filas)
+    gl = sum(f[1] for f in filas)
+    return g2, gl, float(chi2.sf(g2, gl)) if gl > 0 else float("nan")

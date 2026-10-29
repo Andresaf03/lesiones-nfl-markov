@@ -93,8 +93,17 @@ Etapas de la CLI: `descargar → estados → ajustar → hipotesis → actuarial
       | DL | 5.6% | 5.3 a 5.8 |
       | QB | 3.3% | 3.0 a 3.7 |
       | ST | 1.6% | 1.4 a 1.8 |
-- [ ] **E2.4** H1 (orden), H2 (homogeneidad) y H3 (permanencias geométricas) · `feat(hipotesis): test markov order, homogeneity and sojourns`
+- [x] **E2.4** H1 (orden), H2 (homogeneidad) y H3 (permanencias geométricas) · `feat(hipotesis): test markov order, homogeneity and sojourns`
   - Hecha cuando hay matrices P por posición con intervalos y las tres pruebas tienen estadístico, valor p e interpretación.
+  - Resultado: `hipotesis.parquet` y `riesgo_permanencia.parquet`. Con más de 180 mil transiciones casi todo es significativo, así que cada prueba reporta también el tamaño del efecto.
+    - **H1:** se rechaza (G² = 601, 48 gl), pero solo gana 0.0018 nats por transición. La memoria está en L: desde S, P(L → S) es 63%; si ya venía de L, 50%.
+    - **H2:** se rechaza (G² = 279, 16 gl), con efecto chico. Lo más distinto entre mitades de temporada son las filas F y R.
+    - **H3 en F:** no se rechaza (p = 0.19). Estar fuera no tiene memoria.
+    - **H3 en S:** se rechaza, con efecto chico. Hay recaída: tras volver, el riesgo de salir de S es 11.2% la primera semana y 7.7% a la séptima, contra q̂ = 9.3% constante. Según la matriz de la liga, 85% de las salidas de S son lesión y 15% salida del roster.
+    - **H3 en L:** se rechaza con efecto fuerte. El riesgo de salir de L baja de 73% a 22% con la duración.
+    - **H3 en R:** se rechaza. Hay estancias mínimas de IR: el riesgo de salir es 1.0% y 0.4% en las semanas 1–2, sube a 9.9% en la 4, y q̂ = 4.3%.
+  - Consecuencia: Markov es buena aproximación en S y F. En R la geométrica sobreestima las salidas tempranas, así que puede subestimar las semanas cubiertas a horizonte corto. E3.2 debe medirlo; si pesa, se activa la extensión semi-Markov de `specs.md`.
+  - 12 pruebas nuevas, 37 en total: cadenas simuladas con y sin memoria, rachas censuradas y truncadas, el desbordamiento u32 (que se corrigió) y q̂ = 1 − p̂_ii.
 
 ## F3 · Fragilidad y actuarial (3 a 4 nov)
 

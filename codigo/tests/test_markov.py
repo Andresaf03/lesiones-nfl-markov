@@ -2,14 +2,19 @@
 
 Los casos principales son ejercicios del cuaderno del curso con respuesta
 exacta, resueltos a mano; los demás cubren bordes que sí aparecen en los datos
-(huecos en las secuencias, filas sin observaciones, entradas inválidas).
+(huecos en las secuencias, filas sin observaciones, entradas inválidas). Las
+pruebas de H1 y H2 simulan cadenas donde se sabe si la hipótesis es cierta.
 """
 
 import numpy as np
 import polars as pl
 import pytest
+from simulacion import markov, simular
 
 from estocastico.nucleo import markov as mk
+
+TRES_ESTADOS = ["A", "B", "C"]
+P_TRES = np.array([[0.6, 0.3, 0.1], [0.2, 0.5, 0.3], [0.3, 0.3, 0.4]])
 
 
 def test_absorcion_ejercicio_32() -> None:
@@ -131,3 +136,66 @@ def test_rechaza_particion_incompleta_de_estados(
 def test_matriz_fundamental_singular_si_no_hay_absorcion() -> None:
     with pytest.raises(ValueError, match="singular"):
         mk.matriz_fundamental(np.array([[1.0]]))
+
+
+def test_tripletas_a_mano_y_corte_en_huecos() -> None:
+    secuencias = pl.DataFrame(
+        {
+            "unidad": ["a", "a", "a", "a", "b", "b", "b"],
+            "paso": [0, 1, 2, 3, 0, 1, 3],
+            "estado": ["S", "L", "S", "S", "S", "F", "S"],
+        }
+    )
+    conteos = mk.contar_transiciones_orden2(secuencias, ["S", "L", "F"])
+    esperado = np.zeros((3, 3, 3))
+    esperado[0, 1, 0] = 1  # a: S → L → S
+    esperado[1, 0, 0] = 1  # a: L → S → S; b no tiene tripleta por el hueco
+    np.testing.assert_array_equal(conteos, esperado)
+
+
+def test_conteo_por_grupo_usa_el_grupo_del_origen() -> None:
+    secuencias = pl.DataFrame(
+        {
+            "unidad": ["a", "a", "a"],
+            "paso": [0, 1, 2],
+            "estado": ["S", "L", "S"],
+            "periodo": ["antes", "despues", "despues"],
+        }
+    )
+    por = mk.contar_transiciones_por(secuencias, ["S", "L"], "periodo")
+    # S → L cruza la frontera y cuenta en "antes"; no se pierde.
+    np.testing.assert_array_equal(por["antes"], [[0, 1], [0, 0]])
+    np.testing.assert_array_equal(por["despues"], [[0, 0], [1, 0]])
+
+
+def test_orden_1_no_se_rechaza_cuando_la_cadena_es_de_orden_1() -> None:
+    secuencias = simular(markov(P_TRES), TRES_ESTADOS, 0, 300, 40, np.random.default_rng(7))
+    g2, gl, p = mk.razon_verosimilitud_orden(
+        mk.contar_transiciones_orden2(secuencias, TRES_ESTADOS)
+    )
+    assert gl == 3 * (3 - 1) ** 2
+    assert p > 0.01
+
+
+def test_orden_1_se_rechaza_cuando_importa_el_estado_previo() -> None:
+    def con_memoria(historia: list[int], rng: np.random.Generator) -> int:
+        # Repite el estado de hace dos pasos con probabilidad 0.8.
+        if len(historia) >= 2 and rng.random() < 0.8:
+            return historia[-2]
+        return int(rng.integers(3))
+
+    secuencias = simular(con_memoria, TRES_ESTADOS, 0, 300, 40, np.random.default_rng(7))
+    _, _, p = mk.razon_verosimilitud_orden(mk.contar_transiciones_orden2(secuencias, TRES_ESTADOS))
+    assert p < 1e-6
+
+
+@pytest.mark.parametrize(("P_segundo", "rechaza"), [(P_TRES, False), (P_TRES[[1, 2, 0]], True)])
+def test_homogeneidad_entre_periodos(P_segundo: np.ndarray, rechaza: bool) -> None:
+    rng = np.random.default_rng(11)
+    periodos = [
+        mk.contar_transiciones(simular(markov(P), TRES_ESTADOS, 0, 200, 30, rng), TRES_ESTADOS)
+        for P in (P_TRES, P_segundo)
+    ]
+    g2, gl, p = mk.prueba_homogeneidad(periodos)
+    assert gl == 3 * (2 - 1) * (3 - 1)
+    assert (p < 1e-6) if rechaza else (p > 0.01)
