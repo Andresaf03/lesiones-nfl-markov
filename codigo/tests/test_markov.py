@@ -199,3 +199,18 @@ def test_homogeneidad_entre_periodos(P_segundo: np.ndarray, rechaza: bool) -> No
     g2, gl, p = mk.prueba_homogeneidad(periodos)
     assert gl == 3 * (2 - 1) * (3 - 1)
     assert (p < 1e-6) if rechaza else (p > 0.01)
+
+
+@pytest.mark.parametrize("horizonte", [1, 4, 17])
+def test_prob_alcanzar_es_geometrica(horizonte: int) -> None:
+    p = 0.2
+    P = np.array([[1 - p, p], [0.5, 0.5]])  # B no es absorbente: cuenta la primera llegada
+    assert mk.prob_alcanzar(P, 0, 1, horizonte) == pytest.approx(1 - (1 - p) ** horizonte)
+
+
+def test_condicionar_sin_un_estado_cualquiera() -> None:
+    P = np.array([[0.5, 0.25, 0.25], [0.2, 0.6, 0.2], [0.0, 0.0, 1.0]])
+    condicionada = mk.condicionar_sin(P, 1)
+    np.testing.assert_allclose(condicionada[0], [2 / 3, 0, 1 / 3])
+    np.testing.assert_allclose(condicionada[1], [0, 1, 0])
+    np.testing.assert_allclose(condicionada.sum(axis=1), 1.0)

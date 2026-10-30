@@ -35,7 +35,7 @@ import polars as pl
 
 from estocastico.config import Config
 from estocastico.lesiones import actuarial, ajuste
-from estocastico.nucleo import Matriz, Vector
+from estocastico.nucleo import Matriz, Vector, markov
 
 log = logging.getLogger(__name__)
 
@@ -47,14 +47,7 @@ PISO_PROBABILIDAD = 1e-6  # para que un 0 o 1 exacto no dé log score infinito
 
 def sin_salida(P: np.ndarray, config: Config) -> np.ndarray:
     """P (…, m, m) condicionada a seguir en la liga: sin X y filas renormalizadas."""
-    x = config.estados.indice("X")
-    condicionada = P.copy()
-    condicionada[..., x] = 0.0
-    sumas = condicionada.sum(axis=-1, keepdims=True)
-    # La fila X queda en ceros (solo iba a X); se repone como absorbente abajo.
-    condicionada = np.divide(condicionada, sumas, out=np.zeros_like(condicionada), where=sumas > 0)
-    condicionada[..., x, :] = np.eye(P.shape[-1])[x]
-    return condicionada
+    return markov.condicionar_sin(P, config.estados.indice("X"))
 
 
 def prob_disponible(P: np.ndarray, origen: Vector, config: Config) -> Vector:

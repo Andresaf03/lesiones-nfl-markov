@@ -142,8 +142,16 @@ Etapas de la CLI: `descargar → estados → ajustar → hipotesis → actuarial
 
   - 6 pruebas nuevas, 55 en total: el cálculo en lote coincide con `markov.ocupacion_esperada`, una lesión permanente cubre todo el horizonte, la fragilidad solo toca la fila S, el riesgo constante da diferencia semi-Markov 0, y los ejemplos no repiten jugador.
 
-- [ ] **E3.3** Análisis de la cadena por posición: semanas esperadas hasta volver a estar disponible (primer paso), probabilidad de llegar a R en la temporada y semanas esperadas en el roster antes de salir (matriz fundamental) · `feat(actuarial): first passage and fundamental matrix by position`
+- [x] **E3.3** Análisis de la cadena por posición: semanas esperadas hasta volver a estar disponible (primer paso), probabilidad de llegar a R en la temporada y semanas esperadas en el roster antes de salir (matriz fundamental) · `feat(actuarial): first passage and fundamental matrix by position`
   - Salió del `/code-review` de E5.1. `specs.md` promete estas tres salidas y la sección 1 del documento cita el primer paso, pero ninguna etapa las producía. Las funciones ya existen y están probadas en `nucleo/markov.py`.
+  - Resultado: el nuevo módulo `lesiones/absorcion.py` corre dentro de la etapa `actuarial`, al final, para no cambiar la secuencia aleatoria de las primas. Salen `analisis_cadena.parquet`, `analisis_cadena.tex` y las cifras `\cifraRegreso...`, `\cifraVidaRoster...`, etc.
+    - **Liga (M1):** volver a S toma 3.6 semanas desde L, 7.9 desde F y 36.5 desde R. Esas 36.5 semanas hay que leerlas junto con que solo 37% vuelve desde R antes del fin de temporada, porque la cadena no modela la pretemporada.
+    - P(llegar a R en una temporada empezando sano) es 18%.
+    - Las semanas de partido esperadas en el roster son 99, unas 5.8 temporadas.
+    - **Por posición:** P(R) va de 9.2% (ST) a 21.0% (RB). La vida en el roster va de 79 semanas (WR) a 136 (QB) y 133 (OL).
+    - Cuidado al interpretar la vida en el roster: no es la duración de una carrera. Es la tasa de salida a mitad de temporada, extrapolada como si las semanas fueran consecutivas. Por eso no debe compararse con carreras reales; por ejemplo, ST sale con 86 semanas aunque los pateadores suelen durar mucho en la liga. En el documento se presenta como "semanas de partido esperadas antes de salir del roster, al ritmo de salida observado dentro de la temporada".
+  - Se agregaron `markov.condicionar_sin` (antes vivía en `validacion.sin_salida`, que ahora lo llama) y `markov.prob_alcanzar`. La tabla lleva un encabezado agrupado para caber en la página.
+  - 5 pruebas nuevas, 76 en total: P(alcanzar) contra la geométrica, `condicionar_sin` y una cadena de 5 estados con fórmulas cerradas para las seis medidas.
 
 ## Colchón (5 a 6 nov)
 

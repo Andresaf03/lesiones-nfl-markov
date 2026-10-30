@@ -13,6 +13,7 @@ Tablas en resultados/tablas/:
     validacion.tex           M0 a M2+M3 en las temporadas de prueba
     validacion_h5.tex        mejoras de M2+M3 con IC90 bootstrap
     estados_temporada.tex    filas por estado y temporada (entrenamiento y prueba)
+    analisis_cadena.tex      primer paso, P(R) y matriz fundamental por grupo
     cifras.tex               macros \\cifra... con los números del texto
 """
 
@@ -20,12 +21,12 @@ from __future__ import annotations
 
 import logging
 import re
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
 
 import polars as pl
 
 from estocastico.config import Config
-from estocastico.lesiones import actuarial, ajuste, estados
+from estocastico.lesiones import absorcion, actuarial, ajuste, estados
 from estocastico.nucleo import Matriz
 
 log = logging.getLogger(__name__)
@@ -52,11 +53,21 @@ def valor_p(p: float) -> str:
     return "$<0.001$" if p < 0.001 else f"{p:.3f}"
 
 
-def tabular(encabezados: Sequence[str], filas: Sequence[Sequence[str]], alineacion: str) -> str:
-    """Un `tabular` con booktabs; el entorno table y el caption los pone el documento."""
+def tabular(
+    encabezados: Sequence[str],
+    filas: Sequence[Sequence[str]],
+    alineacion: str,
+    grupos: str | None = None,
+) -> str:
+    """Un `tabular` con booktabs; el entorno table y el caption los pone el documento.
+
+    `grupos` es un renglón opcional de encabezados agrupados (con sus cmidrule) que
+    va arriba de `encabezados`.
+    """
     lineas = [
         f"\\begin{{tabular}}{{{alineacion}}}",
         r"\toprule",
+        *([grupos] if grupos else []),
         " & ".join(encabezados) + r" \\",
         r"\midrule",
         *[" & ".join(fila) + r" \\" for fila in filas],
@@ -261,6 +272,62 @@ def cifras(datos: Mapping[str, pl.DataFrame], transiciones: float, extra: Mappin
     return "\n".join(lineas) + "\n"
 
 
+def semanas_1(valor: float) -> str:
+    return num(valor, 1)
+
+
+def semanas_0(valor: float) -> str:
+    return num(valor, 0)
+
+
+def tabla_analisis_cadena(analisis: pl.DataFrame) -> str:
+    """Una fila por grupo, la liga primero.
+
+    Por ancho, solo P(R) y las semanas en el roster llevan IC90 (y solo en M2, que
+    tiene posterior); los intervalos de todas las medidas están en analisis_cadena.parquet.
+    """
+    valores = {(g, m): (media, inf, sup) for g, m, media, inf, sup in analisis.iter_rows()}
+    grupos = sorted({g for g, _ in valores}, key=lambda g: (g != absorcion.LIGA, g))
+
+    def celda(
+        grupo: str, medida: str, formato: Callable[[float], str], intervalo: bool = False
+    ) -> str:
+        media, inf, sup = valores[(grupo, medida)]
+        texto = formato(media)
+        if not intervalo or inf is None:
+            return texto
+        return f"{texto} ({formato(inf)} a {formato(sup)})"
+
+    filas = [
+        [
+            escapar(g),
+            celda(g, "regreso_L", semanas_1),
+            celda(g, "regreso_F", semanas_1),
+            celda(g, "regreso_R", semanas_1),
+            celda(g, "vuelve_desde_R", pct),
+            celda(g, "reserva_temporada", pct, intervalo=True),
+            celda(g, "vida_roster", semanas_0, intervalo=True),
+        ]
+        for g in grupos
+    ]
+    grupos_encabezado = (
+        r" & \multicolumn{3}{c}{Semanas hasta volver a S}"
+        r" & \multicolumn{2}{c}{En una temporada} & Semanas \\"
+        "\n"
+        r"\cmidrule(lr){2-4}\cmidrule(lr){5-6}"
+    )
+    encabezados = [
+        "Grupo",
+        "desde L",
+        "desde F",
+        "desde R",
+        "vuelve de R",
+        "llega a R",
+        "en el roster",
+    ]
+    return tabular(encabezados, filas, "lrrrrrr", grupos=grupos_encabezado)
+
+
 def tabla_estados_temporada(estados: pl.DataFrame, config: Config) -> str:
     conteo = (
         estados.group_by("temporada", "estado")
@@ -319,6 +386,22 @@ def cifras_muestra(config: Config) -> dict[str, str]:
     }
 
 
+def cifras_cadena(analisis: pl.DataFrame) -> dict[str, str]:
+    """Medidas de la liga (M1) que cita el texto."""
+    liga = dict(
+        analisis.filter(pl.col("grupo") == absorcion.LIGA).select("medida", "media").iter_rows()
+    )
+    return {
+        "RegresoL": num(liga["regreso_L"], 1),
+        "RegresoF": num(liga["regreso_F"], 1),
+        "RegresoR": num(liga["regreso_R"], 1),
+        "VuelveR": pct(liga["vuelve_desde_R"], 0),
+        "ReservaTemporada": pct(liga["reserva_temporada"], 0),
+        "VidaRoster": num(liga["vida_roster"], 0),
+        "VidaRosterTemporadas": num(liga["vida_roster"] / actuarial.TEMPORADA, 1),
+    }
+
+
 def cifras_construccion(resumen: pl.DataFrame) -> dict[str, str]:
     valor = dict(resumen.iter_rows())
     return {
@@ -367,5 +450,11 @@ def ejecutar(config: Config, riesgo: pl.DataFrame) -> None:
         tabla_estados_temporada(leer("estados", config), config),
         config,
     )
-    extra = {**cifras_muestra(config), **cifras_construccion(leer("estados_resumen", config))}
+    analisis = leer("analisis_cadena", config)
+    escribir("analisis_cadena.tex", tabla_analisis_cadena(analisis), config)
+    extra = {
+        **cifras_muestra(config),
+        **cifras_construccion(leer("estados_resumen", config)),
+        **cifras_cadena(analisis),
+    }
     escribir("cifras.tex", cifras(datos, float(m1["conteo"].sum()), extra), config)

@@ -23,6 +23,8 @@ Salidas en datos/procesados/:
     primas.parquet             jugadores de ejemplo: salario, fragilidad, prima
     semi_markov.parquet        estado, horizonte, semanas de racha con riesgo
                                por duración y con riesgo constante
+    analisis_cadena.parquet    primer paso, P(R) y matriz fundamental por grupo
+                               (lesiones.absorcion)
 """
 
 from __future__ import annotations
@@ -33,7 +35,7 @@ import numpy as np
 import polars as pl
 
 from estocastico.config import Config
-from estocastico.lesiones import ajuste
+from estocastico.lesiones import absorcion, ajuste
 from estocastico.nucleo import Matriz, Vector, bayes
 
 log = logging.getLogger(__name__)
@@ -262,3 +264,4 @@ def ejecutar(config: Config) -> None:
                 "tasa_prima",
             ),
         )
+    absorcion.ejecutar(config, TEMPORADA, rng)
