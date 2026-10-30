@@ -3,7 +3,7 @@
 
 CLI := uv run --project codigo python -m estocastico
 
-.PHONY: ayuda instalar pruebas datos estados modelos figuras codigo documento presentacion todo limpiar
+.PHONY: ayuda instalar pruebas datos estados modelos figuras codigo documento presentacion todo entregables limpiar
 
 ayuda:
 	@echo "make instalar      crea el entorno de codigo/ con uv"
@@ -16,6 +16,7 @@ ayuda:
 	@echo "make documento     compila documento/build/main.pdf"
 	@echo "make presentacion  compila presentacion/build/main.pdf"
 	@echo "make todo          codigo + documento + presentacion"
+	@echo "make entregables   copia los dos PDF a entregables/ (se versionan)"
 	@echo "make limpiar       borra auxiliares de LaTeX"
 
 instalar:
@@ -49,6 +50,12 @@ presentacion:
 	cd presentacion && latexmk
 
 todo: codigo documento presentacion
+
+# Los PDF de build/ no se versionan; estas copias sí, para leerlos desde GitHub.
+entregables: documento presentacion
+	mkdir -p entregables
+	cp documento/build/main.pdf entregables/documento.pdf
+	cp presentacion/build/main.pdf entregables/presentacion.pdf
 
 limpiar:
 	cd documento && latexmk -C

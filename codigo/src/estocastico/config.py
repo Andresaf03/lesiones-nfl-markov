@@ -20,10 +20,11 @@ class Rutas:
     crudos: Path = RAIZ / "datos" / "crudos"
     procesados: Path = RAIZ / "datos" / "procesados"
     figuras: Path = RAIZ / "resultados" / "figuras"
+    figuras_png: Path = RAIZ / "resultados" / "figuras" / "png"  # para el README
     tablas: Path = RAIZ / "resultados" / "tablas"
 
     def crear(self) -> None:
-        for ruta in (self.crudos, self.procesados, self.figuras, self.tablas):
+        for ruta in (self.crudos, self.procesados, self.figuras, self.figuras_png, self.tablas):
             ruta.mkdir(parents=True, exist_ok=True)
 
 

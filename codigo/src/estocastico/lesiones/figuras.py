@@ -1,6 +1,6 @@
 """Etapa `figuras`: figuras PDF y tablas .tex que consumen documento/ y presentacion/.
 
-Figuras en resultados/figuras/:
+Figuras en resultados/figuras/ (y en PNG en resultados/figuras/png/ para el README):
     matriz_liga.pdf         P̂ de la liga (M1), mapa de calor anotado
     riesgo_semanal.pdf      P(lesión en una semana sano) por posición con IC90 (M2)
     riesgo_permanencia.pdf  riesgo de salir por duración contra el constante (H3)
@@ -47,6 +47,7 @@ RAMPA_AZUL = (
     "#0d366b",
 )
 ANCHO = 6.0
+DPI_PNG = 200
 NOMBRES = {
     "S": "S disponible",
     "L": "L limitado",
@@ -86,11 +87,12 @@ def estilo() -> None:
 
 
 def guardar(fig: Figure, nombre: str, config: Config) -> None:
-    ruta = config.rutas.figuras / nombre
+    """PDF para el documento y las láminas; PNG en una subcarpeta para el README."""
     # Sin fecha de creación: dos corridas iguales dan PDF idénticos y git no ve cambios falsos.
-    fig.savefig(ruta, metadata={"CreationDate": None})
+    fig.savefig(config.rutas.figuras / f"{nombre}.pdf", metadata={"CreationDate": None})
+    fig.savefig(config.rutas.figuras_png / f"{nombre}.png", dpi=DPI_PNG)
     plt.close(fig)
-    log.info("figura %s", ruta.name)
+    log.info("figura %s", nombre)
 
 
 def porcentaje(ax: plt.Axes, eje: str = "x") -> None:
@@ -130,7 +132,7 @@ def figura_matriz_liga(P: np.ndarray, config: Config) -> None:
     ax.tick_params(length=0)
     for lado in ax.spines.values():
         lado.set_visible(False)
-    guardar(fig, "matriz_liga.pdf", config)
+    guardar(fig, "matriz_liga", config)
 
 
 def figura_riesgo_semanal(riesgo: pl.DataFrame, config: Config) -> None:
@@ -146,7 +148,7 @@ def figura_riesgo_semanal(riesgo: pl.DataFrame, config: Config) -> None:
     porcentaje(ax)
     ax.set_xlim(0, None)
     ax.set_xlabel("probabilidad de lesionarse en una semana estando sano (media e IC90)")
-    guardar(fig, "riesgo_semanal.pdf", config)
+    guardar(fig, "riesgo_semanal", config)
 
 
 def figura_riesgo_permanencia(riesgo: pl.DataFrame, config: Config) -> None:
@@ -175,7 +177,7 @@ def figura_riesgo_permanencia(riesgo: pl.DataFrame, config: Config) -> None:
         manijas, etiquetas, loc="upper center", bbox_to_anchor=(0.5, 0.0), ncol=2, fontsize=8
     )
     fig.tight_layout()
-    guardar(fig, "riesgo_permanencia.pdf", config)
+    guardar(fig, "riesgo_permanencia", config)
 
 
 def figura_credibilidad(fragilidad: pl.DataFrame, previas: pl.DataFrame, config: Config) -> None:
@@ -209,7 +211,7 @@ def figura_credibilidad(fragilidad: pl.DataFrame, previas: pl.DataFrame, config:
     ax.set_xlabel("semanas sano observadas (exposición)")
     ax.set_ylabel(f"tasa relativa a su posición (tope {tope:.0f})")
     ax.legend(loc="upper right", markerscale=3)
-    guardar(fig, "credibilidad.pdf", config)
+    guardar(fig, "credibilidad", config)
 
 
 def figura_prima_posicion(semanas: pl.DataFrame, config: Config) -> None:
@@ -228,7 +230,7 @@ def figura_prima_posicion(semanas: pl.DataFrame, config: Config) -> None:
     porcentaje(ax)
     ax.set_xlim(0, None)
     ax.set_xlabel("prima pura de una temporada como % del salario (jugador típico, comprado sano)")
-    guardar(fig, "prima_posicion.pdf", config)
+    guardar(fig, "prima_posicion", config)
 
 
 def figura_primas_ejemplo(primas: pl.DataFrame, config: Config) -> None:
@@ -261,7 +263,7 @@ def figura_primas_ejemplo(primas: pl.DataFrame, config: Config) -> None:
     ax.set_xlim(0, None)
     ax.set_xlabel("prima de una temporada como % del salario")
     ax.legend(loc="lower right", fontsize=7.5)
-    guardar(fig, "primas_ejemplo.pdf", config)
+    guardar(fig, "primas_ejemplo", config)
 
 
 def figura_calibracion(calibracion: pl.DataFrame, config: Config) -> None:
@@ -287,7 +289,7 @@ def figura_calibracion(calibracion: pl.DataFrame, config: Config) -> None:
     ax.set_xlabel("P(disponible) predicha, por decil")
     ax.set_ylabel("frecuencia observada")
     ax.legend(loc="upper left", fontsize=7.5)
-    guardar(fig, "calibracion.pdf", config)
+    guardar(fig, "calibracion", config)
 
 
 def ejecutar(config: Config) -> None:
