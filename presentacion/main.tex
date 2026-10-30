@@ -8,15 +8,17 @@
 \usepackage{tikz}
 \usetikzlibrary{automata,positioning,arrows.meta}
 
-% Figuras y tablas generadas por `make figuras`
+% Figuras, tablas y cifras generadas por `make figuras`; ningún número va a mano.
 \graphicspath{{../resultados/figuras/}}
 \newcommand{\tabla}[1]{\input{../resultados/tablas/#1}}
+\input{../resultados/tablas/cifras}
 
 \input{../documento/macros}
 
 % Tema sobrio con el tema base de Beamer (metropolis no está en TinyTeX)
 \definecolor{tinta}{HTML}{1F2A37}
 \definecolor{acento}{HTML}{0B6E4F}
+\definecolor{tenue}{HTML}{6B7280}
 \setbeamercolor{normal text}{fg=tinta}
 \setbeamercolor{structure}{fg=acento}
 \setbeamercolor{frametitle}{fg=tinta}
@@ -25,13 +27,17 @@
 \setbeamertemplate{footline}[frame number]
 \setbeamertemplate{itemize items}{\textbullet}
 
+% Idea central de cada lámina, al pie del contenido
+\newcommand{\mensaje}[1]{\vfill{\color{acento}\bfseries #1}}
+\newcommand{\nota}[1]{{\color{tenue}\footnotesize #1}}
+
 \title{¿Cuánto vale la disponibilidad de un jugador?}
 \subtitle{Lesiones en la NFL como cadena de Markov multiestado}
 \author{Andrés Álvarez Flores}
 \institute{Procesos Estocásticos · ITAM}
 \date{\today}
 
-% Tiempos por lámina en guion.md (total 20 min).
+% Tiempos y qué decir en cada lámina: guion.md (total 20 min).
 
 \begin{document}
 
@@ -39,67 +45,312 @@
   \titlepage
 \end{frame}
 
-\begin{frame}{El problema}
-  \pendiente{Un jugador, su salario y la pregunta: ¿cuántas semanas lo vamos a tener?}
+\begin{frame}{Dos mariscales de campo, dos primas}
+  \begin{columns}[T]
+    \column{0.45\textwidth}
+      \centering
+      {\Large\bfseries \cifraFragilNombre}\\[4pt]
+      \nota{\cifraFragilSalario{} millones de dólares al año}\\[12pt]
+      asegurar su salario cuesta\\[2pt]
+      {\Huge\bfseries\color{acento} \cifraFragilTasa}
+    \column{0.45\textwidth}
+      \centering
+      {\Large\bfseries \cifraQBPagadoNombre}\\[4pt]
+      \nota{\cifraQBPagadoSalario{} millones de dólares al año}\\[12pt]
+      asegurar su salario cuesta\\[2pt]
+      {\Huge\bfseries\color{acento} \cifraQBPagadoTasa}
+  \end{columns}
+
+  \vspace{18pt}
+  \centering
+  Misma posición y \cifraRazonFragilQB{} veces más caro en proporción al salario.\\[6pt]
+  ¿Cuántas semanas tendremos a cada uno y cuánto cuesta cubrir las que no?
 \end{frame}
 
 \begin{frame}{Cómo se hace hoy}
-  \pendiente{Porcentaje de juegos jugados y la etiqueta \emph{injury prone}; qué le falta.}
+  El porcentaje de juegos jugados y, si es bajo, la etiqueta \emph{injury prone}.
+
+  \bigskip
+  Le faltan tres cosas:
+  \begin{itemize}
+    \item \textbf{Separar suerte de propensión.} Con pocas temporadas, un porcentaje extremo no dice mucho.
+    \item \textbf{Ver el estado actual.} No distingue a un jugador sano de uno que hoy entró a la reserva.
+    \item \textbf{Describir la recuperación.} Cuántas semanas se pierden depende de cómo se sale de una lesión.
+  \end{itemize}
+
+  \mensaje{Necesitamos un modelo de la dinámica, no un promedio.}
 \end{frame}
 
-\begin{frame}{Pregunta y propuesta}
-  \pendiente{Una lámina: pregunta, cadena actuarial, credibilidad bayesiana, prima.}
+\begin{frame}{La propuesta}
+  \centering
+  \begin{tikzpicture}[
+      caja/.style={draw=acento, thick, rounded corners, align=center,
+                   text width=27mm, minimum height=15mm, font=\small},
+      flecha/.style={-Stealth, thick, acento},
+      node distance=6mm,
+    ]
+    \node[caja]                            (m1) {\textbf{M1}\\cadena de Markov\\de la liga};
+    \node[caja, right=of m1]               (m2) {\textbf{M2}\\credibilidad\\por posición};
+    \node[caja, right=of m2]               (m3) {\textbf{M3}\\fragilidad\\por jugador};
+    \node[caja, right=of m3, fill=acento!12] (sal) {\textbf{Salidas}\\semanas\\disponibles y prima};
+    \draw[flecha] (m1) -- (m2);
+    \draw[flecha] (m2) -- (m3);
+    \draw[flecha] (m3) -- (sal);
+  \end{tikzpicture}
+
+  \bigskip
+  \raggedright
+  \begin{itemize}
+    \item La cadena es la de incapacidad que usa la actuaría en seguros de salud.
+    \item Las dos capas bayesianas son conjugadas: Dirichlet-multinomial y Poisson-Gamma.
+    \item La línea base, M0, es el porcentaje de juegos jugados.
+  \end{itemize}
 \end{frame}
 
 \begin{frame}{Datos}
-  \pendiente{nflverse: reportes de lesiones, rosters semanales, contratos; muestra 2017 a 2025 sin 2020.}
+  \begin{columns}[T]
+    \column{0.5\textwidth}
+      \textbf{nflverse}, con \texttt{nflreadpy}
+      \begin{itemize}
+        \item reportes semanales de lesiones
+        \item \emph{rosters} semanales
+        \item calendario de partidos
+        \item contratos (OverTheCap)
+      \end{itemize}
+    \column{0.46\textwidth}
+      \textbf{Muestra}
+      \begin{itemize}
+        \item ajuste: 2017 a 2019 y 2021 a 2023
+        \item validación: 2024 y 2025
+        \item fuera 2016 y 2020: otras reglas de registro
+      \end{itemize}
+  \end{columns}
+
+  \bigskip
+  \centering
+  \begin{tabular}{rrr}
+    {\Large\bfseries \cifraFilas} & {\Large\bfseries \cifraCadenas} & {\Large\bfseries \cifraJugadoresMuestra} \\
+    \nota{jugador-semana} & \nota{cadenas de temporada} & \nota{jugadores}
+  \end{tabular}
+
+  \mensaje{Reportes de los equipos, no diagnósticos médicos.}
 \end{frame}
 
 \begin{frame}{Los estados}
   \centering
-  \resizebox{\linewidth}{!}{\input{../documento/tikz/cadena_estados}}
+  \resizebox{0.8\linewidth}{!}{\input{../documento/tikz/cadena_estados}}
+
+  \medskip
+  \small
+  \begin{tabular}{cl}
+    $\estS$ & disponible, sin designación \\
+    $\estL$ & limitado: \emph{Questionable} o \emph{Doubtful} \\
+    $\estF$ & fuera: \emph{Out} \\
+    $\estR$ & reserva médica: IR, PUP o NFI \\
+    $\estX$ & salida del roster, absorbente: fin de la póliza
+  \end{tabular}
 \end{frame}
 
-\begin{frame}{Hipótesis}
-  \pendiente{H1 a H5 en una línea cada una.}
+\begin{frame}{M1: la cadena de la liga}
+  \begin{columns}[c]
+    \column{0.5\textwidth}
+      \centering
+      \includegraphics[height=0.74\textheight]{matriz_liga}
+    \column{0.46\textwidth}
+      Semanas esperadas para volver a $\estS$ (primer paso):
+      \begin{itemize}
+        \item desde $\estL$: \cifraRegresoL
+        \item desde $\estF$: \cifraRegresoF
+        \item desde $\estR$: \cifraRegresoR
+      \end{itemize}
+
+      \medskip
+      Solo el \cifraVuelveR{} de quienes entran a $\estR$ vuelve en la misma temporada.
+
+      \medskip
+      Un jugador sano llega a $\estR$ en la temporada con probabilidad \cifraReservaTemporada.
+  \end{columns}
 \end{frame}
 
-\begin{frame}{M1 y M2: la cadena y la credibilidad}
-  \pendiente{$\mP$, previa $\Dir(\kappa\, p_{\text{liga}})$ y el factor $Z = n/(n+\kappa)$.}
+\begin{frame}{M2: credibilidad por posición}
+  \begin{gather*}
+    \mathbf{p}_{g,i} \mid \mathbf{n}_{g,i} \sim \Dir\big(\kappa_i\, \hat{\mathbf{p}}_{\text{liga},i} + \mathbf{n}_{g,i}\big) \\
+    \E[\mathbf{p}_{g,i} \mid \mathbf{n}_{g,i}] = Z\, \hat{\mathbf{p}}_{g,i} + (1 - Z)\, \hat{\mathbf{p}}_{\text{liga},i},
+    \qquad Z = \frac{n_{g,i}}{n_{g,i} + \kappa_i}
+  \end{gather*}
+  \begin{columns}[c]
+    \column{0.42\textwidth}
+      $\kappa_i$ por Bayes empírico:
+      \begin{itemize}
+        \item fila $\estS$: \cifraKappaS
+        \item filas $\estL$, $\estF$, $\estR$: \cifraKappaL, \cifraKappaF{} y \cifraKappaR
+      \end{itemize}
+      \medskip
+      Las posiciones difieren en qué tan seguido se lesionan, no en cómo se recuperan.
+    \column{0.56\textwidth}
+      \centering
+      \includegraphics[width=\linewidth]{riesgo_semanal}\\
+      \nota{Probabilidad semanal de lesión estando sano, con IC90.}
+  \end{columns}
 \end{frame}
 
 \begin{frame}{M3: fragilidad Poisson-Gamma}
-  \pendiente{$N_j \sim \Pois(\lambda_j e_j)$, $\lambda_j \sim \Gam(a_g, b_g)$; propensión contra suerte.}
+  \[
+    N_j \mid \lambda_j \sim \Pois(\lambda_j e_j), \qquad
+    \lambda_j \sim \Gam(a_g, b_g)
+  \]
+  \begin{columns}[c]
+    \column{0.38\textwidth}
+      Posterior $\Gam(a_g + N_j,\, b_g + e_j)$: credibilidad otra vez, con $Z = e_j / (e_j + b_g)$.
+
+      \medskip
+      $b_g$ va de \cifraBMin{} a \cifraBMax{} semanas: el historial propio pesa tanto como la posición tras \cifraBMinTemporadas{} a \cifraBMaxTemporadas{} temporadas sano.
+    \column{0.6\textwidth}
+      \centering
+      \includegraphics[width=0.94\linewidth]{credibilidad}\\
+      \nota{Tasa cruda (naranja) y fragilidad posterior (azul) contra la exposición.}
+  \end{columns}
+
+  \mensaje{La fragilidad separa la propensión de la mala suerte.}
 \end{frame}
 
-\begin{frame}{Resultados: matrices por posición}
-  \pendiente{matrices\_posicion.pdf}
+\begin{frame}{¿Se sostiene Markov? H1 a H3}
+  \begin{itemize}
+    \item \textbf{H1, orden 1:} se rechaza, pero el estado previo aporta \cifraHUnoEfecto{} nats por transición.
+    \item \textbf{H2, homogeneidad:} se rechaza con un efecto de \cifraHDosEfecto{} nats.
+    \item \textbf{H3, sin memoria:} $\estF$ sí (valor p \cifraHTresFValorP); $\estS$, $\estL$ y $\estR$ dependen de la duración.
+  \end{itemize}
+  \centering
+  \includegraphics[width=0.7\linewidth]{riesgo_permanencia}
+
+  \mensaje{Con el riesgo por duración las semanas esperadas cambian a lo más \cifraSemiMarkovMaximo: Markov basta.}
 \end{frame}
 
-\begin{frame}{Resultados: semanas esperadas}
-  \pendiente{semanas\_esperadas.pdf}
+\begin{frame}{¿Existe el jugador propenso? H4}
+  Si todos en una posición tuvieran la misma tasa, las lesiones serían Poisson y su varianza igual a la media.
+
+  \bigskip
+  \begin{itemize}
+    \item Índice de dispersión de \cifraDispersionMin{} a \cifraDispersionMax{} en las nueve posiciones.
+    \item La binomial negativa supera a Poisson con valor p de a lo más \cifraBinomialPMax{} (mezcla de Self y Liang).
+    \item Coeficiente de variación de la tasa entre jugadores: de \cifraCVMin{} (\cifraCVMinGrupo) a \cifraCVMax{} (\cifraCVMaxGrupo).
+  \end{itemize}
+
+  \mensaje{La propensión existe en todas las posiciones; M3 la mide.}
 \end{frame}
 
-\begin{frame}{La prima del seguro}
-  \pendiente{prima\_posterior.pdf y tabla de primas.}
+\begin{frame}{La prima por posición}
+  \[
+    \text{prima pura} = \frac{\text{salario}}{\cifraTemporada} \sum_{k=1}^{\cifraTemporada} \Prob\big(X_k \in \{\estF, \estR\} \mid X_0 = \estS\big)
+  \]
+  \centering
+  \includegraphics[width=0.62\linewidth]{prima_posicion}\\
+  \nota{Jugador típico de cada posición que compra la póliza sano, como porcentaje de su salario.}
+
+  \mensaje{De \cifraPrimaMinima{} en \cifraPrimaMinimaGrupo{} a \cifraPrimaMaxima{} en \cifraPrimaMaximaGrupo; \cifraPrimaQB{} en QB.}
 \end{frame}
 
-\begin{frame}{Validación}
-  \pendiente{M0 contra M2+M3 en 2024 y 2025.}
+\begin{frame}{La prima por jugador}
+  \centering
+  \includegraphics[width=0.9\linewidth]{primas_ejemplo}\\
+  \nota{Media e IC90 del posterior (azul) y prima con recargo, el percentil \cifraPercentilRecargo{} (naranja).}
+
+  \bigskip
+  \raggedright
+  \begin{itemize}
+    \item \cifraFragilNombre: fragilidad \cifraFragilFragilidad, prima de \cifraFragilTasa{} del salario.
+    \item \cifraQBPagadoNombre: fragilidad \cifraQBPagadoFragilidad, prima de \cifraQBPagadoTasa.
+  \end{itemize}
+
+  \mensaje{La diferencia sale del historial de cada uno, con su incertidumbre.}
+\end{frame}
+
+\begin{frame}{Validación fuera de muestra: H5}
+  \begin{columns}[c]
+    \column{0.5\textwidth}
+      Temporadas 2024 y 2025, que el ajuste no vio.
+
+      \medskip
+      Error absoluto medio de las semanas perdidas en la temporada:
+      \begin{itemize}
+        \item M0: \cifraMaeMcero
+        \item M2+M3: \cifraMaeModelo
+      \end{itemize}
+      Mejora de \cifraMejoraMae{} semanas, un \cifraMejoraMaePct{} (IC90 de \cifraMejoraMaeInf{} a \cifraMejoraMaeSup).
+
+      \medskip
+      M0 tiene un sesgo de \cifraSesgoMcero{} semanas; M2+M3 casi ninguno.
+    \column{0.46\textwidth}
+      \centering
+      \includegraphics[width=0.92\linewidth]{calibracion}\\
+      \nota{M0 predice \cifraCalibracionPredicho; se observa \cifraCalibracionObservado.}
+  \end{columns}
 \end{frame}
 
 \begin{frame}{Limitaciones}
-  \pendiente{Reportes, no diagnósticos; reglas de IR; supuesto de Markov.}
+  \begin{itemize}
+    \item \textbf{Datos.} Reportes de los equipos, no diagnósticos. De 2017 a 2019 toda reserva cuenta como lesión, y entre el \cifraReservaNoMedicaMin{} y el \cifraReservaNoMedicaMax{} no lo son.
+    \item \textbf{Exposición.} Se mide en semanas y no en jugadas, así que la fragilidad mezcla físico y rol.
+    \item \textbf{Modelo.} La reserva tiene estancias mínimas; un semi-Markov sería más fiel, aunque cambia poco las cifras.
+    \item \textbf{Salida.} $\estX$ junta cortes, retiros y \emph{practice squad}; el seguro no los cubre.
+  \end{itemize}
 \end{frame}
 
-\begin{frame}{Conclusiones y propuesta}
-  \pendiente{Qué cambia frente al porcentaje de juegos jugados.}
+\begin{frame}{Conclusiones}
+  \begin{itemize}
+    \item Una cadena de Markov con dos capas conjugadas responde las dos preguntas: semanas disponibles y prima.
+    \item Los supuestos de Markov se rechazan con efectos pequeños; la propensión individual sí importa.
+    \item Frente al porcentaje de juegos jugados, \cifraMejoraMaePct{} menos error y probabilidades calibradas.
+  \end{itemize}
+
+  \bigskip
+  \textbf{Siguiente paso:} reserva semi-Markov con estados por duración, exposición en jugadas y la prima de un contrato completo.
+
+  \mensaje{\emph{Injury prone} deja de ser una etiqueta y se vuelve una cantidad con incertidumbre que se puede tarificar.}
 \end{frame}
 
 \appendix
 
 \begin{frame}{Respaldo: derivaciones}
-  \pendiente{Primer paso, matriz fundamental, conjugados.}
+  \small
+  \textbf{Primer paso.} $m_i = 1 + \sum_{j \ne d} p_{ij}\, m_j$, $m_d = 0$, sobre la cadena sin $\estX$ con filas renormalizadas.
+
+  \medskip
+  \textbf{Matriz fundamental.} $\mN = \sum_{n \ge 0} \mQ^n = (\mI - \mQ)^{-1}$; semanas antes de salir $\mN \uno$; absorción $\mN \mR$.
+
+  \medskip
+  \textbf{Prima.} $\E\big[\sum_{k=1}^{h} \mathbf{1}\{X_k \in C\} \mid X_0 = i\big] = \sum_{k=1}^{h} \sum_{j \in C} (\mP^k)_{ij}$.
+
+  \medskip
+  \textbf{Dirichlet.} $\Dir(\boldsymbol{\alpha}) \to \Dir(\boldsymbol{\alpha} + \mathbf{n})$; con $\boldsymbol{\alpha} = \kappa\, \mathbf{p}_0$, la media es $Z\, \hat{\mathbf{p}} + (1 - Z)\, \mathbf{p}_0$, $Z = n/(n + \kappa)$.
+
+  \medskip
+  \textbf{Gamma-Poisson.} $\Gam(a, b) \to \Gam(a + N, b + e)$; la marginal es binomial negativa con varianza $\frac{ae}{b}\big(1 + \frac{e}{b}\big)$ mayor que la media.
+\end{frame}
+
+\begin{frame}{Respaldo: primas de los jugadores de ejemplo}
+  \centering
+  \resizebox{\linewidth}{!}{\tabla{primas}}
+
+  \bigskip
+  \nota{Salario y primas en millones de dólares; semanas cubiertas esperadas en $\estF$ o $\estR$.}
+\end{frame}
+
+\begin{frame}{Respaldo: absorción por posición}
+  \centering
+  \resizebox{\linewidth}{!}{\tabla{analisis_cadena}}
+
+  \bigskip
+  \nota{Primer paso entre quienes siguen en la liga; intervalos al 90\% del posterior de M2.}
+\end{frame}
+
+\begin{frame}{Respaldo: validación}
+  \centering
+  \small
+  \tabla{validacion}
+
+  \bigskip
+  \tabla{validacion_h5}
 \end{frame}
 
 \end{document}

@@ -204,5 +204,9 @@ Hackathon ISAC. No se planea nada del proyecto.
 
 ## F6 · Presentación (11 a 12 nov)
 
-- [ ] **E6.1** Láminas con figuras de `resultados/` y `guion.md` con tiempos · `docs(presentacion): slides and script`
+- [x] **E6.1** Láminas con figuras de `resultados/` y `guion.md` con tiempos · `docs(presentacion): slides and script`
+  - Resultado: 16 láminas cronometradas y 4 de respaldo, sin cajas desbordadas. Usan las 7 figuras de `resultados/` y las mismas macros `\cifra...` que el documento, así que tampoco aquí hay cifras a mano.
+    - La plática abre con el resultado: dos QB con primas muy distintas. Después explica de dónde sale la diferencia y regresa a ellos en la lámina 13.
+    - `guion.md` reparte los 20 minutos lámina por lámina, dice qué decir en cada una sin repetir cifras y lista preguntas probables.
+    - Al preparar las láminas apareció un error en el documento: la sección v daba a QB como el extremo inferior del riesgo y de la prima, pero el extremo es ST. Ahora `cifras.py` calcula el mínimo y el máximo con su grupo. También se agregó en la sección iii la definición de los nueve grupos de posición, que las tablas usaban sin explicar. Además, el texto sobre $b_g$ decía "entre una y varias temporadas", y en realidad son de 2.2 a 6.7 temporadas sano; ahora esa conversión sale de una macro.
 - [ ] **E6.2** Ensayo cronometrado (18 a 20 min), pulido final y `make todo` desde cero · `chore(entrega): final polish`

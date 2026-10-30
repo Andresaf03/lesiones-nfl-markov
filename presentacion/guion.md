@@ -1,24 +1,64 @@
 # Guion de la presentación (20 min)
 
-Una fila por lámina de `main.tex`. Los tiempos suman 20 minutos; ajustarlos después del primer ensayo cronometrado.
+Una fila por lámina de `main.tex`. Los tiempos suman 20 minutos y se ajustan después del ensayo cronometrado de E6.2. Las cifras no se repiten aquí: se leen de la lámina, que las toma de `resultados/tablas/cifras.tex`.
 
-| # | Lámina | Min | Mensaje que debe quedar |
-|---|---|---|---|
-| 1 | Título | 0.5 | |
-| 2 | El problema | 1.5 | Un jugador concreto y su salario: ¿cuántas semanas lo vamos a tener? |
-| 3 | Cómo se hace hoy | 1.5 | El porcentaje de juegos jugados mezcla suerte con propensión e ignora el estado actual |
-| 4 | Pregunta y propuesta | 1.0 | Cadena actuarial, credibilidad bayesiana y prima |
-| 5 | Datos | 1.0 | nflverse, 2017 a 2025 sin 2020, reportes de equipo y no diagnósticos |
-| 6 | Los estados | 1.5 | S, L, F, R y X; es la cadena de incapacidad de actuaría |
-| 7 | Hipótesis | 1.5 | H1 a H5 y qué pasa si alguna se rechaza |
-| 8 | M1 y M2 | 2.0 | La credibilidad acerca a las posiciones con pocos datos a la liga |
-| 9 | M3 | 1.5 | Propensión contra suerte: sobredispersión |
-| 10 | Matrices por posición | 1.5 | Qué posiciones se lesionan más y tardan más en volver |
-| 11 | Semanas esperadas | 1.5 | La respuesta a la pregunta en una figura |
-| 12 | Prima del seguro | 1.5 | Número concreto con su incertidumbre |
-| 13 | Validación | 1.0 | Contra el porcentaje de juegos jugados |
-| 14 | Limitaciones | 1.0 | Sin maquillaje |
-| 15 | Conclusiones | 1.0 | Qué cambia y qué sigue |
-|  | **Total** | **20.0** | |
+| # | Lámina | Min | Acumulado | Mensaje que debe quedar |
+|---|---|---|---|---|
+| 1 | Título | 0.5 | 0.5 | |
+| 2 | Dos mariscales de campo, dos primas | 1.0 | 1.5 | Misma posición, primas muy distintas: ¿de dónde sale la diferencia? |
+| 3 | Cómo se hace hoy | 1.0 | 2.5 | El porcentaje de juegos jugados mezcla suerte con propensión e ignora el estado actual |
+| 4 | La propuesta | 1.0 | 3.5 | Cadena actuarial más dos capas bayesianas conjugadas |
+| 5 | Datos | 1.0 | 4.5 | nflverse; por qué fuera 2016 y 2020; son reportes, no diagnósticos |
+| 6 | Los estados | 1.5 | 6.0 | S, L, F, R y X: la cadena de incapacidad de actuaría |
+| 7 | M1: la cadena de la liga | 1.5 | 7.5 | Primer paso: la reserva casi siempre cuesta el resto del año |
+| 8 | M2: credibilidad por posición | 1.5 | 9.0 | Las posiciones difieren en qué tan seguido se lesionan, no en cómo se recuperan |
+| 9 | M3: fragilidad Poisson-Gamma | 1.5 | 10.5 | El historial propio pesa solo cuando hay exposición suficiente |
+| 10 | ¿Se sostiene Markov? H1 a H3 | 2.0 | 12.5 | Se rechaza con efectos pequeños; el riesgo por duración casi no cambia las cifras |
+| 11 | ¿Existe el jugador propenso? H4 | 1.0 | 13.5 | Sí, en todas las posiciones |
+| 12 | La prima por posición | 1.5 | 15.0 | La respuesta para un jugador típico |
+| 13 | La prima por jugador | 1.5 | 16.5 | Vuelta a la lámina 2: la fragilidad explica la diferencia |
+| 14 | Validación fuera de muestra: H5 | 1.5 | 18.0 | Menos error, sin sesgo y bien calibrado frente a M0 |
+| 15 | Limitaciones | 1.0 | 19.0 | Sin maquillaje |
+| 16 | Conclusiones | 1.0 | 20.0 | *Injury prone* se vuelve una cantidad que se puede tarificar |
 
-La lámina de respaldo (derivaciones) no cuenta en el tiempo; se usa solo si preguntan.
+Las cuatro láminas de respaldo (derivaciones, primas de los jugadores de ejemplo, absorción por posición y validación) no cuentan en el tiempo y se usan solo si preguntan.
+
+## Qué decir en cada lámina
+
+**2. Dos mariscales de campo.** Empezar con el resultado. Son dos QB titulares y asegurar el salario de uno cuesta varias veces más, en proporción, que el del otro. La plática es para explicar de dónde sale esa diferencia y por qué el porcentaje de juegos jugados no la ve. Cerrar con las dos preguntas del proyecto.
+
+**3. Cómo se hace hoy.** Los tres defectos, cada uno con un ejemplo de una línea. Un novato con dos semanas perdidas en su única temporada tiene un porcentaje malo sin que eso diga nada. Un jugador sano y uno que hoy entró a la reserva tienen el mismo porcentaje. Y el porcentaje no dice cuánto dura una lesión.
+
+**4. La propuesta.** Leer el diagrama de izquierda a derecha. M1 da la dinámica, M2 ajusta por posición y M3 por jugador. Insistir en que todo es conjugado, así que no hay simulación MCMC ni caja negra. M0 es la práctica actual y sirve de línea base.
+
+**5. Datos.** Las cuatro tablas en una frase. Explicar por qué no están 2016 y 2020: en esos años los datos se registran con otras reglas, y mezclarlos haría pasar un cambio de definición por un cambio en las lesiones. Ajuste hasta 2023 y validación en 2024 y 2025.
+
+**6. Los estados.** Recorrer la cadena. L y F salen del reporte semanal; R de las listas médicas del roster. X es absorbente y equivale al fin de la póliza. Decir que es la misma estructura que el modelo de incapacidad de un seguro de salud: sano, enfermo, inválido y muerto.
+
+**7. M1.** La diagonal domina, como se espera en escala semanal. Leer los tres tiempos de regreso y quedarse en el de la reserva: el promedio es alto, pero lo importante es que pocos vuelven en la misma temporada. Mencionar que todo sale de la matriz fundamental y del análisis de primer paso del curso.
+
+**8. M2.** La fórmula es la de credibilidad de Bühlmann: la media posterior pondera la posición y la liga con Z. El dato interesante son las κ. En la fila S es baja, así que cada posición conserva su riesgo; en las filas de lesión es alta, así que la recuperación se parece entre posiciones. Señalar en la figura las dos posiciones de los extremos.
+
+**9. M3.** Es el modelo de Greenwood y Yule de 1920 para accidentes. La credibilidad aparece otra vez, ahora con las semanas sano. En la figura: los puntos naranjas a la izquierda son jugadores con poca exposición y tasas extremas; los azules los encoge hacia 1. Solo a la derecha la fragilidad se separa de 1.
+
+**10. H1 a H3.** Con tantas transiciones todo sale significativo, así que lo relevante es el efecto. H1 y H2 se rechazan con efectos mínimos. En H3, F no tiene memoria; R muestra las estancias mínimas de la lista de lesionados y S una recaída al volver. Remate: recalculando con el riesgo por duración, las semanas esperadas apenas cambian, así que nos quedamos con Markov por sencillez.
+
+**11. H4.** Si la tasa fuera común, la varianza sería igual a la media; en todas las posiciones es mayor. La binomial negativa gana y el valor p usa la mezcla de Self y Liang porque la nula está en la frontera. Advertir que la exposición está en semanas y no en jugadas.
+
+**12. Prima por posición.** Explicar la fórmula: salario por partido por las semanas esperadas en F o R, sumando probabilidades de ocupación. Leer los extremos y el valor de QB, que conecta con la lámina 2.
+
+**13. Prima por jugador.** Volver a los dos QB. La posición es la misma, así que la diferencia sale toda de la fragilidad. El intervalo muestra la incertidumbre y el recargo la cobra, de modo que el precio sube donde hay menos información.
+
+**14. Validación.** Primero el error de temporada, que es la métrica relevante para el seguro, con su intervalo bootstrap por jugador. Luego el sesgo: M0 subestima las semanas perdidas. En la figura, M2+M3 sigue la diagonal y M0 promete más disponibilidad de la que hay.
+
+**15. Limitaciones.** Decirlas sin rodeos y en orden de importancia: reportes de los equipos, exposición en semanas, estancias mínimas de la reserva y el estado de salida que el seguro no cubre.
+
+**16. Conclusiones.** Tres ideas: el modelo responde las dos preguntas, los supuestos se sostienen en lo que importa y gana fuera de muestra. Cerrar con la frase de la lámina: la etiqueta *injury prone* se vuelve una cantidad con incertidumbre que se puede tarificar.
+
+## Preguntas probables
+
+- **¿Por qué Markov si se rechaza?** Por el tamaño del efecto: el riesgo por duración cambia poco las semanas esperadas. Lámina 10.
+- **¿Por qué no un modelo de aprendizaje automático?** Porque las preguntas son de tiempos y probabilidades de estado, que la cadena responde en forma cerrada y explicable. Además, el objetivo es tarificar con incertidumbre, no solo predecir.
+- **¿Cómo se eligieron los jugadores de ejemplo?** Con una regla fija en el código: estrella más frágil, estrella más durable, QB mejor pagado y RB mejor pagado. Respaldo de primas.
+- **¿Qué pasa con quienes salen de la liga?** La validación los quita y renormaliza; el seguro no cubre esas salidas. Lámina 15.
+- **Derivaciones de primer paso, matriz fundamental o conjugados:** lámina de respaldo.
