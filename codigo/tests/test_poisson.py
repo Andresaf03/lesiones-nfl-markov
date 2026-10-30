@@ -101,3 +101,11 @@ def test_dispersion_y_binomial_negativa_detectan_propension(heterogeneos: bool) 
         assert d / gl > 1.5 and p_d < 1e-6 and p_lr < 1e-6
     else:
         assert d / gl == pytest.approx(1.0, abs=0.15) and p_d > 0.01 and p_lr > 0.01
+
+
+def test_sin_sobredispersion_el_valor_p_es_uno() -> None:
+    # Conteos más parejos que una Poisson: la binomial negativa no gana nada y el
+    # estadístico queda en 0, donde la mezcla ½χ²_0 + ½χ²_1 da valor p 1, no ½.
+    conteos, exposicion = np.full(5, 3.0), np.full(5, 10.0)
+    estadistico, p_lr, _ = ps.prueba_poisson_vs_binomial_negativa(conteos, exposicion)
+    assert estadistico == 0.0 and p_lr == 1.0

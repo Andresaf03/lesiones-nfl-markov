@@ -220,4 +220,8 @@ Hackathon ISAC. No se planea nada del proyecto.
       - **Código:** `config` sin código muerto y con el nivel del intervalo y los estados de lesión en un solo lugar; `validacion` con un `Insumos` tipado y funciones más cortas; el valor p de Self-Liang corregido cuando el estadístico es 0; dos invariantes nuevos (ninguna cadena termina en "continua" y los grupos suman los conteos de la liga); docstrings precisos sobre la cadena sin X.
       - **Texto:** X es salida del roster, no de la liga. La lámina de datos explica las siglas de las posiciones.
       - Tras el refactor solo cambiaron la tabla de H3, la etiqueta de su figura y una macro renombrada. Todo lo demás en `resultados/` quedó idéntico byte a byte.
+    - 20 pruebas nuevas, 96 en total:
+      - `test_estados.py` cubre la clase de cada estatus del roster, los traspasos en la misma semana, las subidas del practice squad, la designación más grave y una temporada de juguete con descanso, reserva, corte, ausencia y traspaso. También comprueba que `validar` detecte una cadena cortada.
+      - En `test_poisson.py` se agregó el valor p de Self-Liang con estadístico 0.
+      - Se comprobó que las pruebas atrapan errores reales: quitar la regla del traspaso, la de las subidas o la prioridad de la designación hace fallar cada caso.
     - Falta el ensayo cronometrado de Andrés y ajustar los tiempos de `guion.md` si hace falta.
