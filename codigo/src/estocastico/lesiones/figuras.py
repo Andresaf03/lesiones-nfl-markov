@@ -28,7 +28,7 @@ from matplotlib.figure import Figure
 from matplotlib.ticker import PercentFormatter
 
 from estocastico.config import Config
-from estocastico.lesiones import actuarial, ajuste, tablas
+from estocastico.lesiones import actuarial, ajuste, cifras, tablas
 
 log = logging.getLogger(__name__)
 
@@ -304,3 +304,4 @@ def ejecutar(config: Config) -> None:
     figura_primas_ejemplo(leer("primas", config), config)
     figura_calibracion(leer("calibracion", config), config)
     tablas.ejecutar(config, riesgo_semanal)
+    cifras.ejecutar(config, riesgo_semanal)

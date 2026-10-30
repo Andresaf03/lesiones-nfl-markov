@@ -1,26 +1,150 @@
 \section{Modelos implementados}\label{sec:modelos}
 
-\subsection{M0: porcentaje de semanas disponibles}
-\pendiente{Definición; es la línea base.}
+Implementamos cuatro modelos de complejidad creciente. M0 es la práctica habitual y sirve de línea base; M1 es la cadena de Markov de toda la liga; M2 agrega la credibilidad por posición y M3 la fragilidad individual. Todos se ajustaron con las temporadas de entrenamiento y se evaluaron después en 2024 y 2025.
 
-\subsection{M1: cadena de Markov homogénea}
-% Matriz \mP, estimador p_ij = n_ij / n_i, descomposición canónica [[Q, R], [0, I]],
-% matriz fundamental \mN = (\mI - \mQ)^{-1}, tiempos de primer paso.
-\pendiente{Estimación y análisis de la cadena.}
+\subsection{M0: porcentaje de semanas disponibles}
+
+Para cada jugador $j$ calculamos la fracción de sus semanas de entrenamiento en que estuvo disponible, es decir, en $\estS$ o en $\estL$, entre todas las semanas en que estuvo en el roster. Cuando un jugador no tiene historia usamos la fracción de su posición. M0 predice la misma probabilidad de estar disponible sin importar el estado actual del jugador, y por eso es un buen punto de comparación: resume exactamente lo que mide el porcentaje de juegos jugados.
+
+\subsection{M1: cadena de Markov de la liga}
+
+Sea $X_n$ el estado de un jugador en su $n$-ésima semana de partido. Estimamos la matriz de transición por máxima verosimilitud, $\hat p_{ij} = n_{ij}/n_{i\cdot}$, donde $n_{ij}$ cuenta las veces que un jugador pasó de $i$ a $j$ entre semanas consecutivas de la misma cadena \parencite{norris1997}. La \cref{fig:matriz} muestra el resultado con las \cifraTransiciones{} transiciones de entrenamiento. La diagonal domina, como se espera en una escala semanal, y las filas de lesión dejan ver la forma típica de la recuperación: desde $\estF$ la salida más común es pasar a $\estL$ o volver a $\estS$, mientras que $\estR$ es casi absorbente dentro de una temporada.
+
+\begin{figure}[ht]
+  \centering
+  \includegraphics[width=0.62\linewidth]{matriz_liga}
+  \caption{Matriz de transición estimada de la liga (M1). Cada fila suma 100\%.}
+  \label{fig:matriz}
+\end{figure}
+
+Como $\estX$ es absorbente, la matriz tiene la forma canónica $\mP = \begin{pmatrix} \mQ & \mR \\ 0 & \mI \end{pmatrix}$, con $\mQ$ las transiciones entre estados transitorios. De aquí salen las medidas de cadenas absorbentes que usamos, cuyas derivaciones están en el apéndice~\ref{sec:apendice}. La matriz fundamental $\mN = (\mI - \mQ)^{-1}$ da el número esperado de semanas en cada estado antes de salir de la liga, y el análisis de primer paso da cuántas semanas tarda en promedio un jugador en volver a $\estS$. Con la matriz de la liga, volver a estar disponible toma \cifraRegresoL{} semanas desde $\estL$ y \cifraRegresoF{} desde $\estF$. Desde $\estR$ el promedio es de \cifraRegresoR{} semanas, pero esa cifra hay que leerla junto con otra: solo el \cifraVuelveR{} de quienes entran a la reserva vuelve antes de que termine la temporada. La mayoría de las reservas, entonces, cuestan el resto del año. Además, un jugador sano llega a $\estR$ en algún momento de la temporada con probabilidad \cifraReservaTemporada{}.
+
+La matriz fundamental también da las semanas de partido esperadas en el roster antes de salir, que para la liga son \cifraVidaRoster{} (unas \cifraVidaRosterTemporadas{} temporadas). Esta medida extrapola la tasa de salida observada a mitad de temporada como si las semanas fueran consecutivas, así que no debe leerse como la duración de una carrera.
 
 \subsection{M2: credibilidad bayesiana por posición}
-% Previa Dirichlet(κ p_liga), posterior conjugado, factor Z = n / (n + κ).
-\pendiente{Previa, posterior y elección de $\kappa$.}
+
+Las posiciones se lesionan de forma distinta, pero estimar una matriz separada para cada una deja filas con pocos datos. Por esto, para cada grupo de posición $g$ y cada estado de origen $i$, usamos una previa Dirichlet centrada en la fila de la liga,
+\[
+  \mathbf{p}_{g,i} \sim \Dir(\kappa_i\, \hat{\mathbf{p}}_{\text{liga},i}), \qquad
+  \mathbf{p}_{g,i} \mid \mathbf{n}_{g,i} \sim \Dir(\kappa_i\, \hat{\mathbf{p}}_{\text{liga},i} + \mathbf{n}_{g,i}).
+\]
+La media posterior es $Z\,\hat{\mathbf{p}}_{g,i} + (1-Z)\,\hat{\mathbf{p}}_{\text{liga},i}$ con $Z = n_{g,i\cdot}/(n_{g,i\cdot}+\kappa_i)$, que es exactamente la fórmula de credibilidad de \textcite{buhlmann1967}. El parámetro $\kappa_i$ dice cuántas observaciones de la posición equivalen a la información de la liga, y lo estimamos por Bayes empírico, maximizando la verosimilitud marginal Dirichlet-multinomial de todos los grupos.
+
+Usamos un $\kappa$ distinto para cada fila porque los datos lo piden. En la fila $\estS$ obtuvimos $\kappa$ de \cifraKappaS{}, un valor bajo frente a los miles de observaciones de cada grupo, de modo que las posiciones conservan casi toda su información. En las filas de lesión los valores son mucho mayores (\cifraKappaL{} en $\estL$, \cifraKappaF{} en $\estF$ y \cifraKappaR{} en $\estR$), lo que indica que la recuperación se parece mucho entre posiciones y el modelo la encoge hacia la liga. Es decir, las posiciones difieren sobre todo en qué tan seguido se lesionan, no en cómo se recuperan. La \cref{fig:riesgo_semanal} muestra la consecuencia más visible: la probabilidad de lesionarse en una semana estando sano va de \cifraRiesgoQB{} en los mariscales de campo a \cifraRiesgoMaximo{} en los receptores, con intervalos que no se traslapan entre los extremos.
+
+\begin{figure}[ht]
+  \centering
+  \includegraphics[width=\linewidth]{riesgo_semanal}
+  \caption{Probabilidad de pasar de $\estS$ a $\estL$, $\estF$ o $\estR$ en una semana, por posición (M2). El intervalo al 90\% es exacto: por la propiedad de agregación de la Dirichlet, la suma de esas tres probabilidades sigue una distribución Beta.}
+  \label{fig:riesgo_semanal}
+\end{figure}
 
 \subsection{M3: fragilidad Poisson-Gamma}
-% N_j ~ Poisson(λ_j e_j), λ_j ~ Gamma(a_g, b_g); posterior y predictiva binomial negativa.
-\pendiente{Modelo, posterior y conexión con la cadena.}
 
-\subsection{Resultados}
-% Figuras: matrices_posicion.pdf, semanas_esperadas.pdf, credibilidad.pdf, fragilidad.pdf
-% Tablas: \tabla{hipotesis}, \tabla{primas}
-\pendiente{Resultados de H1 a H4, semanas esperadas y primas (F4).}
+Dentro de una posición todavía puede haber jugadores más propensos que otros. Para medirlo contamos, para cada jugador $j$, sus lesiones $N_j$ (transiciones desde $\estS$ hacia $\estL$, $\estF$ o $\estR$) y su exposición $e_j$ (semanas sano con semana siguiente observada), y suponemos
+\[
+  N_j \mid \lambda_j \sim \Pois(\lambda_j e_j), \qquad \lambda_j \sim \Gam(a_g, b_g), \qquad
+  \lambda_j \mid N_j \sim \Gam(a_g + N_j,\; b_g + e_j).
+\]
+Este es el modelo con que \textcite{greenwood1920} explicaron la propensión a accidentes. La media posterior vuelve a tener forma de credibilidad, con $Z = e_j/(e_j + b_g)$, así que $b_g$ son las semanas de exposición a partir de las cuales el historial del propio jugador pesa tanto como el de su posición. Estimamos $(a_g, b_g)$ por Bayes empírico con la verosimilitud binomial negativa que resulta de integrar $\lambda_j$ \parencite{cameron2013}. Entre grupos, $b_g$ va de \cifraBMin{} a \cifraBMax{} semanas, es decir, hace falta entre una y varias temporadas sano para que el historial propio domine. El coeficiente de variación de la tasa entre jugadores, $1/\sqrt{a_g}$, va de \cifraCVMin{} en \cifraCVMinGrupo{} a \cifraCVMax{} en \cifraCVMaxGrupo{}.
 
-\subsection{Validación}
-% \tabla{validacion}: M0 contra M2+M3 en 2024 y 2025 (H5).
-\pendiente{Validación fuera de muestra (F4).}
+La \cref{fig:credibilidad} muestra por qué esto importa. Con pocas semanas observadas la tasa cruda de un jugador puede ser cero o varias veces la de su posición sin que eso diga mucho; la fragilidad posterior encoge esos casos hacia 1 y solo se separa de 1 cuando la exposición lo justifica. Para incorporar M3 a la cadena multiplicamos la probabilidad de lesionarse desde $\estS$ por la fragilidad $f_j = \E[\lambda_j \mid N_j]/(a_g/b_g)$ y dejamos que $\estS \to \estS$ absorba la diferencia.
+
+\begin{figure}[ht]
+  \centering
+  \includegraphics[width=\linewidth]{credibilidad}
+  \caption{Tasa cruda de lesión (naranja) y fragilidad posterior de M3 (azul), ambas relativas a la tasa de la posición, contra las semanas sano observadas. Cada punto es un jugador; los valores mayores a 4 se dibujan en 4.}
+  \label{fig:credibilidad}
+\end{figure}
+
+\subsection{Resultados de las hipótesis}
+
+La \cref{tab:hipotesis_markov} reúne las pruebas sobre la estructura de la cadena. H1 se rechaza ($G^2 = \cifraHUnoEstadistico$ con \cifraHUnoGl{} grados de libertad), pero conocer el estado de la semana anterior apenas mejora la predicción, en \cifraHUnoEfecto{} nats por transición. H2 también se rechaza ($G^2 = \cifraHDosEstadistico$ con \cifraHDosGl{} grados de libertad) con un efecto todavía menor, de \cifraHDosEfecto{} nats. Ambos rechazos son un reflejo del tamaño de la muestra más que de una falla relevante del modelo.
+
+\begin{table}[ht]
+  \centering
+  \caption{Pruebas sobre la estructura de Markov (H1 a H3). El efecto de H1 y H2 es la log-verosimilitud ganada por transición; el de H3, la mayor distancia entre el riesgo por duración y el constante.}
+  \label{tab:hipotesis_markov}
+  \small
+  \tabla{hipotesis_markov}
+\end{table}
+
+H3 es la prueba más informativa porque cada estado se comporta distinto (\cref{fig:riesgo_permanencia}). En $\estF$ no rechazamos la falta de memoria (valor p de \cifraHTresFValorP), de modo que estar fuera tiene una duración geométrica. En $\estS$ aparece una recaída moderada: después de volver, el riesgo de salir de $\estS$ es \cifraRecaidaInicio{} la primera semana y baja a \cifraRecaidaSiete{} hacia la séptima, frente a un riesgo constante de \cifraRecaidaConstante. En $\estL$ la dependencia es fuerte, porque cuanto más tiempo lleva un jugador limitado menos probable es que se resuelva su situación (de \cifraLimitadoInicio{} a \cifraLimitadoSiete). En $\estR$ se ven las estancias mínimas de la lista de lesionados: el riesgo de salir es \cifraReservaUno{} y \cifraReservaDos{} en las dos primeras semanas y sube a \cifraReservaCuatro{} en la cuarta, contra \cifraReservaConstante{} constante. Aun así, al recalcular las semanas esperadas de cada racha con el riesgo por duración, la diferencia con la cadena de Markov es de a lo más \cifraSemiMarkovMaximo{}, así que conservamos el modelo de Markov por su sencillez.
+
+\begin{figure}[ht]
+  \centering
+  \includegraphics[width=\linewidth]{riesgo_permanencia}
+  \caption{Riesgo de salir de cada estado según las semanas que lleva en él (azul) contra el riesgo constante que supone la cadena de Markov (naranja). El último punto agrupa ocho semanas o más.}
+  \label{fig:riesgo_permanencia}
+\end{figure}
+
+La \cref{tab:propension} muestra que H4 se rechaza en las nueve posiciones. El índice de dispersión va de \cifraDispersionMin{} a \cifraDispersionMax, es decir, las lesiones varían entre jugadores bastante más de lo que permitiría una tasa común, y la binomial negativa supera a Poisson con valores p de a lo más \cifraBinomialPMax. El jugador propenso existe. Sin embargo, como la exposición está medida en semanas y no en jugadas, parte de esa heterogeneidad puede venir del rol del jugador, ya que un titular participa en más jugadas por semana que un suplente.
+
+\begin{table}[ht]
+  \centering
+  \caption{Propensión individual por posición (H4): índice de dispersión, razón de verosimilitud entre Poisson y binomial negativa, y coeficiente de variación de la tasa entre jugadores.}
+  \label{tab:propension}
+  \small
+  \tabla{propension}
+\end{table}
+
+\subsection{Semanas esperadas y prima del seguro}
+
+Con la matriz de cada jugador calculamos las semanas esperadas disponibles y las semanas cubiertas por el seguro, es decir, las que pasa en $\estF$ o en $\estR$, sumando las probabilidades de ocupación de esos estados en los $h$ partidos siguientes. La prima pura es el salario por partido multiplicado por las semanas cubiertas esperadas, y la prima con recargo es el percentil \cifraPercentilRecargo{} de su distribución posterior, que obtenemos muestreando a la vez la matriz de la posición y la fragilidad del jugador. La \cref{tab:primas_posicion} da el resultado para un jugador típico de cada posición que compra la póliza sano antes de la semana 1. La prima va de \cifraPrimaQB{} del salario en los mariscales de campo a \cifraPrimaMaxima{} en la posición más cara, y la \cref{tab:analisis_cadena} complementa con las medidas de absorción por posición.
+
+\begin{table}[ht]
+  \centering
+  \caption{Jugador típico de cada posición, comprado sano, en una temporada de \cifraTemporada{} partidos: riesgo semanal de lesión, semanas cubiertas por el seguro (IC90), semanas disponibles y prima pura como porcentaje del salario.}
+  \label{tab:primas_posicion}
+  \small
+  \tabla{primas_posicion}
+\end{table}
+
+\begin{table}[ht]
+  \centering
+  \caption{Medidas de absorción por posición: semanas esperadas para volver a $\estS$ (primer paso, entre quienes siguen en la liga), probabilidad de volver desde $\estR$ y de llegar a $\estR$ en una temporada, y semanas de partido esperadas en el roster (matriz fundamental). Los intervalos al 90\% vienen del posterior de M2.}
+  \label{tab:analisis_cadena}
+  \small
+  \tabla{analisis_cadena}
+\end{table}
+
+La \cref{tab:primas} aplica el modelo completo a cuatro jugadores elegidos con una regla fija, y la \cref{fig:primas_ejemplo} muestra la incertidumbre de cada prima. El caso más ilustrativo es la comparación entre dos mariscales de campo. \cifraFragilNombre{} tiene una fragilidad de \cifraFragilFragilidad, y asegurar su salario costaría \cifraFragilTasa{} de lo que cobra, mientras que para \cifraQBPagadoNombre{}, con fragilidad \cifraQBPagadoFragilidad, costaría \cifraQBPagadoTasa. La diferencia, de \cifraRazonFragilQB{} veces en proporción al salario, sale por completo del historial de cada uno, que es justo lo que el porcentaje de juegos jugados no logra separar de la mala suerte.
+
+\begin{table}[ht]
+  \centering
+  \caption{Prima de una temporada para cuatro jugadores de ejemplo. Salario y primas en millones de dólares; las semanas son las cubiertas esperadas. La fragilidad es la tasa posterior del jugador relativa a su posición; la prima con recargo es el percentil \cifraPercentilRecargo{} de su distribución posterior.}
+  \label{tab:primas}
+  \footnotesize
+  \tabla{primas}
+\end{table}
+
+\begin{figure}[ht]
+  \centering
+  \includegraphics[width=\linewidth]{primas_ejemplo}
+  \caption{Prima de una temporada como porcentaje del salario para los jugadores de ejemplo: media e intervalo al 90\% (azul) y prima con recargo (naranja).}
+  \label{fig:primas_ejemplo}
+\end{figure}
+
+\subsection{Validación fuera de muestra}
+
+Para H5 comparamos los cuatro modelos en las temporadas 2024 y 2025 con \cifraTransicionesPrueba{} transiciones semanales y \cifraTemporadasPrueba{} cadenas de temporada completa (\cref{tab:validacion}). La evaluación es entre jugadores que siguen en la liga, así que quitamos las salidas y renormalizamos las matrices. En la predicción semanal la ventaja de la cadena es enorme, con un \emph{log score} de \cifraLogScoreModelo{} contra \cifraLogScoreMcero{} de M0, pero buena parte de esa diferencia se explica porque M0 ignora el estado actual del jugador. La comparación más justa para el seguro es la de la temporada completa: el error absoluto medio en las semanas fuera o en reserva baja de \cifraMaeMcero{} con M0 a \cifraMaeModelo{} con M2+M3, una mejora de \cifraMejoraMae{} semanas (IC90 de \cifraMejoraMaeInf{} a \cifraMejoraMaeSup) que equivale a \cifraMejoraMaePct{}. Además, el sesgo medio de M0, medido como predicho menos observado, es de \cifraSesgoMcero{} semanas por temporada, es decir, subestima las semanas perdidas, mientras que M2+M3 casi no tiene sesgo.
+
+\begin{table}[ht]
+  \centering
+  \caption{Validación en 2024 y 2025 (arriba) y mejoras de M2+M3 con intervalos \emph{bootstrap} que remuestrean jugadores (abajo).}
+  \label{tab:validacion}
+  \small
+  \tabla{validacion}
+
+  \medskip
+  \tabla{validacion_h5}
+\end{table}
+
+La fragilidad también aporta fuera de muestra, aunque poco en promedio. Frente a M2, M2+M3 reduce el error de temporada en \cifraMejoraFragilidad{} semanas (IC90 de \cifraMejoraFragilidadInf{} a \cifraMejoraFragilidadSup), un intervalo que excluye el cero. Que la ganancia promedio sea pequeña es coherente con la \cref{fig:credibilidad}, porque la mayoría de los jugadores tiene una fragilidad cercana a 1 y el ajuste individual solo pesa en los extremos. Por último, la \cref{fig:calibracion} muestra que las probabilidades de M2+M3 están bien calibradas, mientras que M0 es sobreconfiado: donde predice \cifraCalibracionPredicho{} de disponibilidad, solo se observa \cifraCalibracionObservado.
+
+\begin{figure}[ht]
+  \centering
+  \includegraphics[width=0.55\linewidth]{calibracion}
+  \caption{Calibración de la probabilidad de estar disponible la semana siguiente en 2024 y 2025, por decil de la probabilidad predicha.}
+  \label{fig:calibracion}
+\end{figure}

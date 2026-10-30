@@ -1,8 +1,8 @@
-"""Tablas .tex (booktabs) y cifras para documento/ y presentacion/.
+"""Tablas .tex (booktabs) para documento/ y presentacion/; las cifras sueltas, en `cifras`.
 
 Ninguna cifra se escribe a mano en LaTeX: las tablas se insertan con
 \\tabla{<nombre>} y los números sueltos del texto con las macros de cifras.tex
-(por ejemplo \\cifraMejoraMae). Se generan en la etapa `figuras`.
+(lesiones.cifras). Se generan en la etapa `figuras`.
 
 Tablas en resultados/tablas/:
     matriz_liga.tex          P̂ de la liga (M1)
@@ -14,7 +14,6 @@ Tablas en resultados/tablas/:
     validacion_h5.tex        mejoras de M2+M3 con IC90 bootstrap
     estados_temporada.tex    filas por estado y temporada (entrenamiento y prueba)
     analisis_cadena.tex      primer paso, P(R) y matriz fundamental por grupo
-    cifras.tex               macros \\cifra... con los números del texto
 """
 
 from __future__ import annotations
@@ -26,7 +25,7 @@ from collections.abc import Callable, Mapping, Sequence
 import polars as pl
 
 from estocastico.config import Config
-from estocastico.lesiones import absorcion, actuarial, ajuste, estados
+from estocastico.lesiones import absorcion, actuarial, ajuste
 from estocastico.nucleo import Matriz
 
 log = logging.getLogger(__name__)
@@ -204,17 +203,22 @@ def tabla_primas(primas: pl.DataFrame) -> str:
         ]
         for f in primas.iter_rows(named=True)
     ]
+    grupos = (
+        r" & & & & & \multicolumn{3}{c}{Prima} \\"
+        "\n"
+        r"\cmidrule(lr){6-8}"
+    )
     encabezados = [
         "Perfil",
         "Jugador",
         "Salario",
         "Fragilidad",
-        "Semanas cubiertas",
-        "Prima pura",
-        "Con recargo",
-        "\\% del salario",
+        "Semanas",
+        "pura",
+        "recargo",
+        "\\% salario",
     ]
-    return tabular(encabezados, filas, "llrrrrrr")
+    return tabular(encabezados, filas, "llrrrrrr", grupos=grupos)
 
 
 def tabla_validacion(validacion: pl.DataFrame) -> str:
@@ -234,42 +238,6 @@ def tabla_h5(h5: pl.DataFrame) -> str:
         for m, d, inf, sup in h5.iter_rows()
     ]
     return tabular(["Comparación", "Mejora", "IC90 bootstrap"], filas, "lrr")
-
-
-def de_modelo(validacion: pl.DataFrame, modelo: str, columna: str) -> float:
-    return float(validacion.filter(pl.col("modelo") == modelo)[columna][0])
-
-
-def cifras(datos: Mapping[str, pl.DataFrame], transiciones: float, extra: Mapping[str, str]) -> str:
-    """Macros con los números que el texto cita; cada una sale de una tabla procesada."""
-    riesgo, semanas, validacion = datos["riesgo"], datos["semanas"], datos["validacion"]
-    h5, semi = datos["h5"], datos["semi"]
-    temporada = semanas.filter(
-        pl.col("estado_inicial") == "S", pl.col("horizonte") == actuarial.TEMPORADA
-    )
-    mejora = h5.filter(pl.col("metrica") == "MAE de temporada, M0 − M2+M3").row(0, named=True)
-    fragil = h5.filter(pl.col("metrica") == "MAE de temporada, M2 − M2+M3").row(0, named=True)
-    valores = {
-        "Transiciones": f"{transiciones:,.0f}",
-        "Jugadores": f"{datos['fragilidad'].height:,}",
-        "RiesgoMaximo": pct(riesgo["media"].max()),
-        "RiesgoQB": pct(riesgo.filter(pl.col("grupo") == "QB")["media"][0]),
-        "PrimaMaxima": pct(temporada["tasa_prima"].max()),
-        "PrimaQB": pct(temporada.filter(pl.col("grupo") == "QB")["tasa_prima"][0]),
-        "SemiMarkovMaximo": pct(semi["diferencia"].abs().max()),
-        "MaeMcero": num(de_modelo(validacion, "M0", "mae_temporada")),
-        "MaeModelo": num(de_modelo(validacion, "M2+M3", "mae_temporada")),
-        "SesgoMcero": num(de_modelo(validacion, "M0", "sesgo_temporada")),
-        "MejoraMae": num(mejora["diferencia"]),
-        "MejoraMaeInf": num(mejora["inf90"]),
-        "MejoraMaeSup": num(mejora["sup90"]),
-        "MejoraMaePct": pct(mejora["diferencia"] / de_modelo(validacion, "M0", "mae_temporada"), 0),
-        "MejoraFragilidad": num(fragil["diferencia"], 3),
-        **extra,
-    }
-    lineas = ["% Generado por `make figuras`; no editar a mano."]
-    lineas += [f"\\newcommand{{\\cifra{nombre}}}{{{valor}}}" for nombre, valor in valores.items()]
-    return "\n".join(lineas) + "\n"
 
 
 def semanas_1(valor: float) -> str:
@@ -349,73 +317,6 @@ def tabla_estados_temporada(estados: pl.DataFrame, config: Config) -> str:
     return tabular(["Temporada", *orden], filas, "l" + "r" * len(orden))
 
 
-def cifras_muestra(config: Config) -> dict[str, str]:
-    """Evidencia de la selección de temporadas (docs/estados.md), leída de los datos crudos."""
-    rosters = pl.read_parquet(config.rutas.crudos / "rosters_weekly.parquet").filter(
-        pl.col("game_type") == "REG"
-    )
-    activos = (
-        rosters.filter(
-            pl.col("status") == "ACT",
-            pl.col("season").is_between(2016, 2019),
-            pl.col("week") <= 4,
-        )
-        .group_by("season", "week")
-        .len()
-    )
-    inflada = activos.filter(pl.col("season") == 2016, pl.col("week") == 1)["len"][0]
-    resto = activos.filter(~((pl.col("season") == 2016) & (pl.col("week") == 1)))["len"]
-    primera_r01 = rosters.filter(
-        pl.col("season") == 2020, pl.col("status_description_abbr") == "R01"
-    )["week"].min()
-    # Error de tratar toda reserva como lesión (2017-2019), medido donde sí hay
-    # subcódigos y ya sin listas COVID: fracción de filas RES no médicas, 2022-2025.
-    no_medica = (
-        rosters.filter(pl.col("season").is_between(2022, 2025), pl.col("status") == "RES")
-        .group_by("season")
-        .agg((~pl.col("status_description_abbr").is_in(estados.SUBCODIGOS_MEDICOS)).mean())
-        .to_series(1)
-    )
-    return {
-        "ActivosSemanaUno": f"{inflada:,}",
-        "ActivosMinimo": f"{resto.min():,}",
-        "ActivosMaximo": f"{resto.max():,}",
-        "SemanaSubcodigos": str(primera_r01),
-        "ReservaNoMedicaMin": pct(no_medica.min()),
-        "ReservaNoMedicaMax": pct(no_medica.max()),
-    }
-
-
-def cifras_cadena(analisis: pl.DataFrame) -> dict[str, str]:
-    """Medidas de la liga (M1) que cita el texto."""
-    liga = dict(
-        analisis.filter(pl.col("grupo") == absorcion.LIGA).select("medida", "media").iter_rows()
-    )
-    return {
-        "RegresoL": num(liga["regreso_L"], 1),
-        "RegresoF": num(liga["regreso_F"], 1),
-        "RegresoR": num(liga["regreso_R"], 1),
-        "VuelveR": pct(liga["vuelve_desde_R"], 0),
-        "ReservaTemporada": pct(liga["reserva_temporada"], 0),
-        "VidaRoster": num(liga["vida_roster"], 0),
-        "VidaRosterTemporadas": num(liga["vida_roster"] / actuarial.TEMPORADA, 1),
-    }
-
-
-def cifras_construccion(resumen: pl.DataFrame) -> dict[str, str]:
-    valor = dict(resumen.iter_rows())
-    return {
-        "Filas": f"{valor['filas']:,.0f}",
-        "Cadenas": f"{valor['cadenas']:,.0f}",
-        "JugadoresMuestra": f"{valor['jugadores']:,.0f}",
-        "SubidasPS": f"{valor['subidas_practice_squad']:,.0f}",
-        "DesignacionesPct": pct(valor["designaciones_emparejadas"] / valor["designaciones"]),
-        "FinTemporada": f"{valor['fin_fin_temporada']:,.0f}",
-        "FinSalida": f"{valor['fin_X']:,.0f}",
-        "FinAusencia": f"{valor['fin_ausencia']:,.0f}",
-    }
-
-
 def escribir(nombre: str, contenido: str, config: Config) -> None:
     ruta = config.rutas.tablas / nombre
     ruta.write_text(contenido, encoding="utf-8")
@@ -429,7 +330,7 @@ def leer(nombre: str, config: Config) -> pl.DataFrame:
 def ejecutar(config: Config, riesgo: pl.DataFrame) -> None:
     hipotesis, semanas = leer("hipotesis", config), leer("semanas_esperadas", config)
     validacion, h5 = leer("validacion", config), leer("validacion_h5", config)
-    primas, m1 = leer("primas", config), leer("m1_transiciones", config)
+    primas = leer("primas", config)
     escribir("matriz_liga.tex", tabla_matriz_liga(ajuste.cargar_m1(config), config), config)
     escribir("hipotesis_markov.tex", tabla_hipotesis_markov(hipotesis), config)
     escribir("propension.tex", tabla_propension(hipotesis), config)
@@ -437,24 +338,9 @@ def ejecutar(config: Config, riesgo: pl.DataFrame) -> None:
     escribir("primas.tex", tabla_primas(primas), config)
     escribir("validacion.tex", tabla_validacion(validacion), config)
     escribir("validacion_h5.tex", tabla_h5(h5), config)
-    datos = {
-        "riesgo": riesgo,
-        "semanas": semanas,
-        "validacion": validacion,
-        "h5": h5,
-        "semi": leer("semi_markov", config),
-        "fragilidad": leer("m3_fragilidad", config),
-    }
     escribir(
         "estados_temporada.tex",
         tabla_estados_temporada(leer("estados", config), config),
         config,
     )
-    analisis = leer("analisis_cadena", config)
-    escribir("analisis_cadena.tex", tabla_analisis_cadena(analisis), config)
-    extra = {
-        **cifras_muestra(config),
-        **cifras_construccion(leer("estados_resumen", config)),
-        **cifras_cadena(analisis),
-    }
-    escribir("cifras.tex", cifras(datos, float(m1["conteo"].sum()), extra), config)
+    escribir("analisis_cadena.tex", tabla_analisis_cadena(leer("analisis_cadena", config)), config)

@@ -46,7 +46,7 @@
 \maketitle
 
 \begin{abstract}
-  \pendiente{Resumen de unas 150 palabras al cerrar F5.}
+  ¿Cuántas semanas estará disponible un jugador de la NFL y cuánto cuesta asegurar su salario contra lesión? Respondemos con una cadena de Markov semanal con estados disponible, limitado, fuera, reserva por lesión y salida de la liga, estimada con \cifraTransiciones{} transiciones de 2017 a 2023, sin 2020. La credibilidad bayesiana Dirichlet combina la matriz de la liga con la de cada posición, y un modelo Poisson-Gamma estima la fragilidad de cada jugador. Las pruebas rechazan los supuestos de Markov con efectos pequeños y confirman que la propensión a lesionarse existe en todas las posiciones. Con la matriz fundamental y el análisis de primer paso obtenemos tiempos de regreso y semanas esperadas; la prima pura de un jugador típico cuesta \cifraPrimaMaxima{} del salario en la posición más expuesta y \cifraPrimaQB{} para un mariscal de campo. En las temporadas 2024 y 2025 el modelo reduce en \cifraMejoraMaePct{} el error de las semanas perdidas frente al porcentaje de juegos jugados.
 \end{abstract}
 
 \input{secciones/01_problema}
@@ -59,8 +59,6 @@
 \appendix
 \input{secciones/apendice}
 
-% Quitar \nocite{*} en F5, cuando el texto ya cite cada referencia.
-\nocite{*}
 \printbibliography[title={Referencias}]
 
 \end{document}

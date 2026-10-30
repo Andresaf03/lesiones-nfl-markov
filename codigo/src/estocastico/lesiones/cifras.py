@@ -1,0 +1,261 @@
+"""Macros \\cifra... con los números que cita el texto (resultados/tablas/cifras.tex).
+
+Cada macro sale de una tabla procesada o de los datos crudos. Si un número del
+documento o de las láminas no está aquí ni en una tabla, no debe aparecer. Se
+escriben en la etapa `figuras`, después de las tablas.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Mapping
+
+import polars as pl
+
+from estocastico.config import Config
+from estocastico.lesiones import absorcion, actuarial, estados
+from estocastico.lesiones.tablas import escribir, leer, num, pct, valor_p
+
+# Perfil de jugador de ejemplo (actuarial.elegir_ejemplos) → prefijo de su macro.
+PERFILES = {
+    "estrella más frágil": "Fragil",
+    "estrella más durable": "Durable",
+    "QB mejor pagado": "QBPagado",
+    "RB mejor pagado": "RBPagado",
+}
+
+
+def de_modelo(validacion: pl.DataFrame, modelo: str, columna: str) -> float:
+    return float(validacion.filter(pl.col("modelo") == modelo)[columna][0])
+
+
+def principales(datos: Mapping[str, pl.DataFrame], transiciones: float) -> dict[str, str]:
+    riesgo, semanas, validacion = datos["riesgo"], datos["semanas"], datos["validacion"]
+    h5, semi = datos["h5"], datos["semi"]
+    temporada = semanas.filter(
+        pl.col("estado_inicial") == "S", pl.col("horizonte") == actuarial.TEMPORADA
+    )
+    mejora = h5.filter(pl.col("metrica") == "MAE de temporada, M0 − M2+M3").row(0, named=True)
+    fragil = h5.filter(pl.col("metrica") == "MAE de temporada, M2 − M2+M3").row(0, named=True)
+    mae_cero = de_modelo(validacion, "M0", "mae_temporada")
+    return {
+        "Transiciones": f"{transiciones:,.0f}",
+        "Jugadores": f"{datos['fragilidad'].height:,}",
+        "RiesgoMaximo": pct(riesgo["media"].max()),
+        "RiesgoQB": pct(riesgo.filter(pl.col("grupo") == "QB")["media"][0]),
+        "PrimaMaxima": pct(temporada["tasa_prima"].max()),
+        "PrimaQB": pct(temporada.filter(pl.col("grupo") == "QB")["tasa_prima"][0]),
+        "SemiMarkovMaximo": pct(semi["diferencia"].abs().max()),
+        "MaeMcero": num(mae_cero),
+        "MaeModelo": num(de_modelo(validacion, "M2+M3", "mae_temporada")),
+        "SesgoMcero": num(de_modelo(validacion, "M0", "sesgo_temporada")),
+        "MejoraMae": num(mejora["diferencia"]),
+        "MejoraMaeInf": num(mejora["inf90"]),
+        "MejoraMaeSup": num(mejora["sup90"]),
+        "MejoraMaePct": pct(mejora["diferencia"] / mae_cero, 0),
+        "MejoraFragilidad": num(fragil["diferencia"], 3),
+        "MejoraFragilidadInf": num(fragil["inf90"], 3),
+        "MejoraFragilidadSup": num(fragil["sup90"], 3),
+    }
+
+
+def muestra(config: Config) -> dict[str, str]:
+    """Evidencia de la selección de temporadas (docs/estados.md), leída de los datos crudos."""
+    rosters = pl.read_parquet(config.rutas.crudos / "rosters_weekly.parquet").filter(
+        pl.col("game_type") == "REG"
+    )
+    activos = (
+        rosters.filter(
+            pl.col("status") == "ACT",
+            pl.col("season").is_between(2016, 2019),
+            pl.col("week") <= 4,
+        )
+        .group_by("season", "week")
+        .len()
+    )
+    inflada = activos.filter(pl.col("season") == 2016, pl.col("week") == 1)["len"][0]
+    resto = activos.filter(~((pl.col("season") == 2016) & (pl.col("week") == 1)))["len"]
+    primera_r01 = rosters.filter(
+        pl.col("season") == 2020, pl.col("status_description_abbr") == "R01"
+    )["week"].min()
+    # Error de tratar toda reserva como lesión (2017-2019), medido donde sí hay
+    # subcódigos y ya sin listas COVID: fracción de filas RES no médicas, 2022-2025.
+    no_medica = (
+        rosters.filter(pl.col("season").is_between(2022, 2025), pl.col("status") == "RES")
+        .group_by("season")
+        .agg((~pl.col("status_description_abbr").is_in(estados.SUBCODIGOS_MEDICOS)).mean())
+        .to_series(1)
+    )
+    return {
+        "ActivosSemanaUno": f"{inflada:,}",
+        "ActivosMinimo": f"{resto.min():,}",
+        "ActivosMaximo": f"{resto.max():,}",
+        "SemanaSubcodigos": str(primera_r01),
+        "ReservaNoMedicaMin": pct(no_medica.min()),
+        "ReservaNoMedicaMax": pct(no_medica.max()),
+    }
+
+
+def construccion(resumen: pl.DataFrame) -> dict[str, str]:
+    valor = dict(resumen.iter_rows())
+    return {
+        "Filas": f"{valor['filas']:,.0f}",
+        "Cadenas": f"{valor['cadenas']:,.0f}",
+        "JugadoresMuestra": f"{valor['jugadores']:,.0f}",
+        "SubidasPS": f"{valor['subidas_practice_squad']:,.0f}",
+        "DesignacionesPct": pct(valor["designaciones_emparejadas"] / valor["designaciones"]),
+        "FinTemporada": f"{valor['fin_fin_temporada']:,.0f}",
+        "FinSalida": f"{valor['fin_X']:,.0f}",
+        "FinAusencia": f"{valor['fin_ausencia']:,.0f}",
+    }
+
+
+def cadena(analisis: pl.DataFrame) -> dict[str, str]:
+    """Medidas de absorción de la liga (M1)."""
+    liga = dict(
+        analisis.filter(pl.col("grupo") == absorcion.LIGA).select("medida", "media").iter_rows()
+    )
+    return {
+        "RegresoL": num(liga["regreso_L"], 1),
+        "RegresoF": num(liga["regreso_F"], 1),
+        "RegresoR": num(liga["regreso_R"], 1),
+        "VuelveR": pct(liga["vuelve_desde_R"], 0),
+        "ReservaTemporada": pct(liga["reserva_temporada"], 0),
+        "VidaRoster": num(liga["vida_roster"], 0),
+        "VidaRosterTemporadas": num(liga["vida_roster"] / actuarial.TEMPORADA, 1),
+    }
+
+
+def credibilidad(m2: pl.DataFrame) -> dict[str, str]:
+    """κ por fila de origen (M2)."""
+    kappas = dict(m2.select("origen", "kappa").unique().drop_nans().iter_rows())
+    return {f"Kappa{estado}": num(kappas[estado], 0) for estado in ("S", "L", "F", "R")}
+
+
+def fragilidad(previas: pl.DataFrame) -> dict[str, str]:
+    """Rango del CV entre jugadores y de b (semanas de credibilidad) entre grupos (M3)."""
+    menor_cv = previas.sort("cv").row(0, named=True)
+    mayor_cv = previas.sort("cv").row(-1, named=True)
+    return {
+        "CVMin": num(menor_cv["cv"]),
+        "CVMinGrupo": menor_cv["grupo"],
+        "CVMax": num(mayor_cv["cv"]),
+        "CVMaxGrupo": mayor_cv["grupo"],
+        "BMin": num(previas["b"].min(), 0),
+        "BMax": num(previas["b"].max(), 0),
+    }
+
+
+def riesgo_en(riesgo: pl.DataFrame, estado: str, t: int) -> float:
+    return float(riesgo.filter(pl.col("estado") == estado, pl.col("t") == t)["riesgo"][0])
+
+
+def hipotesis(tabla: pl.DataFrame, riesgo: pl.DataFrame) -> dict[str, str]:
+    """H1 a H4: estadísticos que cita el texto y los riesgos por duración de H3."""
+    h1 = tabla.filter(pl.col("hipotesis") == "H1").row(0, named=True)
+    h2 = tabla.filter(pl.col("hipotesis") == "H2", pl.col("detalle") == "cadena completa")
+    f = tabla.filter(pl.col("detalle").str.starts_with("permanencia en F")).row(0, named=True)
+    dispersion = tabla.filter(pl.col("detalle").str.starts_with("dispersión"))
+    binomial = tabla.filter(pl.col("detalle").str.starts_with("Poisson vs BN"))
+    constante = dict(riesgo.select("estado", "riesgo_geometrico").unique().iter_rows())
+    return {
+        "HUnoEstadistico": num(h1["estadistico"], 0),
+        "HUnoGl": str(h1["gl"]),
+        "HUnoEfecto": num(h1["efecto"], 4),
+        "HDosEstadistico": num(h2["estadistico"][0], 0),
+        "HDosGl": str(h2["gl"][0]),
+        "HDosEfecto": num(h2["efecto"][0], 4),
+        "HTresFValorP": valor_p(f["valor_p"]),
+        "RecaidaInicio": pct(riesgo_en(riesgo, "S", 1)),
+        "RecaidaSiete": pct(riesgo_en(riesgo, "S", 7)),
+        "RecaidaConstante": pct(constante["S"]),
+        "LimitadoInicio": pct(riesgo_en(riesgo, "L", 1), 0),
+        "LimitadoSiete": pct(riesgo_en(riesgo, "L", 7), 0),
+        "ReservaUno": pct(riesgo_en(riesgo, "R", 1)),
+        "ReservaDos": pct(riesgo_en(riesgo, "R", 2)),
+        "ReservaCuatro": pct(riesgo_en(riesgo, "R", 4)),
+        "ReservaConstante": pct(constante["R"]),
+        "DispersionMin": num(dispersion["efecto"].min()),
+        "DispersionMax": num(dispersion["efecto"].max()),
+        "BinomialPMax": valor_p(binomial["valor_p"].max()),
+    }
+
+
+def validacion(tabla: pl.DataFrame, calibracion: pl.DataFrame) -> dict[str, str]:
+    """Métricas fuera de muestra y el decil donde M0 es más sobreconfiado."""
+    sobreconfiado = (
+        calibracion.filter(pl.col("modelo") == "M0").sort("predicho").row(-1, named=True)
+    )
+    return {
+        "LogScoreMcero": num(de_modelo(tabla, "M0", "log_score"), 3),
+        "LogScoreModelo": num(de_modelo(tabla, "M2+M3", "log_score"), 3),
+        "BrierMcero": num(de_modelo(tabla, "M0", "brier"), 3),
+        "BrierModelo": num(de_modelo(tabla, "M2+M3", "brier"), 3),
+        "TemporadasPrueba": f"{int(de_modelo(tabla, 'M0', 'temporadas')):,}",
+        "TransicionesPrueba": f"{int(de_modelo(tabla, 'M0', 'transiciones')):,}",
+        "CalibracionPredicho": pct(sobreconfiado["predicho"]),
+        "CalibracionObservado": pct(sobreconfiado["observado"], 0),
+    }
+
+
+def ejemplos(primas: pl.DataFrame) -> dict[str, str]:
+    """Nombre, posición, salario, fragilidad y prima de cada jugador de ejemplo."""
+    valores: dict[str, str] = {}
+    filas = {PERFILES[fila["perfil"]]: fila for fila in primas.iter_rows(named=True)}
+    for prefijo, fila in filas.items():
+        valores |= {
+            f"{prefijo}Nombre": fila["nombre"],
+            f"{prefijo}Grupo": fila["grupo"],
+            f"{prefijo}Salario": num(fila["salario"], 1),
+            f"{prefijo}Fragilidad": num(fila["fragilidad"]),
+            f"{prefijo}Tasa": pct(fila["tasa_prima"]),
+            f"{prefijo}Prima": num(fila["prima_pura"], 1),
+            f"{prefijo}Recargada": num(fila["prima_recargada"], 1),
+        }
+    # El texto compara a la estrella más frágil con el QB mejor pagado como dos QB,
+    # pero elegir_ejemplos no fija la posición de la primera: si cambia, se detiene.
+    fragil, pagado = filas["Fragil"], filas["QBPagado"]
+    if fragil["grupo"] != pagado["grupo"]:
+        raise ValueError(
+            f"La estrella más frágil ahora es {fragil['grupo']}, no QB; "
+            "hay que reescribir la comparación de la sección 5."
+        )
+    valores["RazonFragilQB"] = num(fragil["tasa_prima"] / pagado["tasa_prima"], 1)
+    return valores
+
+
+def parametros(config: Config) -> dict[str, str]:
+    """Horizonte y percentil del recargo del seguro que menciona el texto."""
+    return {
+        "Temporada": str(actuarial.TEMPORADA),
+        "PercentilRecargo": num(100 * config.percentil_recargo, 0),
+    }
+
+
+def a_latex(valores: Mapping[str, str]) -> str:
+    lineas = ["% Generado por `make figuras`; no editar a mano."]
+    lineas += [f"\\newcommand{{\\cifra{nombre}}}{{{valor}}}" for nombre, valor in valores.items()]
+    return "\n".join(lineas) + "\n"
+
+
+def ejecutar(config: Config, riesgo: pl.DataFrame) -> None:
+    datos = {
+        "riesgo": riesgo,
+        "semanas": leer("semanas_esperadas", config),
+        "validacion": leer("validacion", config),
+        "h5": leer("validacion_h5", config),
+        "semi": leer("semi_markov", config),
+        "fragilidad": leer("m3_fragilidad", config),
+    }
+    valores = {
+        **principales(datos, float(leer("m1_transiciones", config)["conteo"].sum())),
+        **muestra(config),
+        **construccion(leer("estados_resumen", config)),
+        **cadena(leer("analisis_cadena", config)),
+        **credibilidad(leer("m2_transiciones", config)),
+        **fragilidad(leer("m3_previas", config)),
+        **hipotesis(leer("hipotesis", config), leer("riesgo_permanencia", config)),
+        **validacion(datos["validacion"], leer("calibracion", config)),
+        **ejemplos(leer("primas", config)),
+        **parametros(config),
+    }
+    escribir("cifras.tex", a_latex(valores), config)

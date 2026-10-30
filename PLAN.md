@@ -195,8 +195,12 @@ Hackathon ISAC. No se planea nada del proyecto.
     - Ninguna cifra está escrita a mano. La etapa `estados` ahora guarda sus diagnósticos en `estados_resumen.parquet`, y `tablas.py` agrega cifras de la muestra y de la construcción, más la tabla `estados_temporada.tex`.
     - Se agregaron 6 referencias (Kaplan-Meier, Cox, Cameron-Trivedi, Janssen-Manca, Rossi et al. y el diccionario de nflverse).
     - Ajustes de cleveref en español ("tabla" y "sección" en lugar de "cuadro" y "apartado") y columnas de texto alineadas a la izquierda.
-- [ ] **E5.2** Secciones v y vi, apéndice y resumen; verificar referencias y quitar `\nocite{*}` · `docs(documento): results, proposal and appendix`
-  - Pendiente de E5.1: restaurar en la sección 1 la referencia a `tab:primas` cuando exista la tabla de primas.
+- [x] **E5.2** Secciones v y vi, apéndice y resumen; verificar referencias y quitar `\nocite{*}` · `docs(documento): results, proposal and appendix`
+  - Resultado: documento completo de 16 páginas, sin cajas desbordadas ni referencias rotas.
+    - Las cifras del texto salen de `lesiones/cifras.py`, separado de `tablas.py`. Genera 106 macros, entre ellas los cuatro jugadores de ejemplo (elegidos con una regla fija), el horizonte de la temporada y el percentil del recargo. Si la estrella más frágil deja de ser QB, la etapa se detiene, porque el texto la compara con el QB mejor pagado.
+    - La sección v reúne los resultados de M0 a M3, las hipótesis, las primas y la validación. La sección vi contiene la propuesta, las limitaciones y las conclusiones. El apéndice deriva el primer paso, la matriz fundamental, la prima como suma de ocupación, la credibilidad Dirichlet y la binomial negativa.
+    - Se quitó `\nocite{*}` porque cada referencia ya está citada en el texto, y se restauró la referencia a `tab:primas` en la sección 1.
+    - La tabla de primas usa un encabezado agrupado y letra `\footnotesize` para caber en el ancho de página.
 
 ## F6 · Presentación (11 a 12 nov)
 

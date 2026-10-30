@@ -1,15 +1,21 @@
 \section{Propuesta y conclusiones}\label{sec:conclusiones}
 
 \subsection{Propuesta}
-% Algo concreto que un equipo o aseguradora podría usar: tabla de primas por
-% posición y estado, y una regla de lectura ("un jugador en F con 8 semanas
-% restantes vale X semanas esperadas").
-\pendiente{Propuesta concreta.}
+
+Para un equipo o una aseguradora proponemos reemplazar el porcentaje de juegos jugados por tres piezas que se combinan en una sola cifra. La primera es la prima de un jugador típico de cada posición (\cref{tab:primas_posicion}), que sirve como tarifa base y ya incorpora cuánto duran las lesiones según el estado en que empieza la póliza. La segunda es el ajuste individual por fragilidad de M3, que solo aleja a un jugador de su posición cuando su historial tiene suficiente exposición para justificarlo. Así se evita castigar a un jugador por dos semanas malas y, al mismo tiempo, se reconoce la propensión de quien la ha mostrado durante varias temporadas, como ocurre entre \cifraFragilNombre{} y \cifraQBPagadoNombre{} en la \cref{tab:primas}. La tercera es un recargo que sale del percentil \cifraPercentilRecargo{} de la distribución posterior de la prima, de modo que el precio sube donde hay menos información.
+
+Las mismas cuentas sirven durante la temporada para decisiones de roster, porque el modelo responde desde el estado actual del jugador. Un jugador que esta semana aparece como fuera tarda en promedio \cifraRegresoF{} semanas en volver a estar disponible, mientras que uno que entra a la reserva por lesión vuelve antes de que termine la temporada solo con probabilidad \cifraVuelveR. Esta diferencia ayuda a decidir si conviene esperar al jugador o buscar un reemplazo, algo que el porcentaje de juegos jugados no puede distinguir.
 
 \subsection{Limitaciones}
-% Reportes de equipo, no diagnósticos; cambios de reglas de IR; censura;
-% supuesto de Markov si H1 o H3 se rechazan.
-\pendiente{Limitaciones sin maquillaje.}
+
+La primera limitación está en los datos. Los reportes de lesiones los publican los equipos y no son diagnósticos médicos; además, una designación como \emph{Questionable} puede tener un componente estratégico. De 2017 a 2019 tratamos toda reserva como lesión, lo que etiqueta mal entre el \cifraReservaNoMedicaMin{} y el \cifraReservaNoMedicaMax{} de ellas. La exposición se mide en semanas y no en jugadas, por lo que la propensión que estimamos mezcla factores físicos con el rol del jugador en su equipo.
+
+La segunda está en el modelo. La cadena no modela la pretemporada, así que el regreso desde la reserva y las semanas en el roster extrapolan lo que ocurre dentro de una temporada. Las pruebas de H3 muestran que el riesgo de salir de un estado sí depende de cuánto tiempo lleva el jugador en él, sobre todo por las estancias mínimas de la lista de lesionados y por la recaída después de volver; aunque el efecto sobre las semanas esperadas es de a lo más \cifraSemiMarkovMaximo, un modelo semi-Markov sería más fiel a la dinámica. Por último, el estado de salida junta cortes por rendimiento, retiros y pasos al \emph{practice squad}, de modo que el seguro que proponemos no cubre esas salidas, y las primas de ejemplo combinan contratos vigentes con una fragilidad estimada hasta 2023.
 
 \subsection{Conclusiones}
-\pendiente{Conclusiones y trabajo futuro (semi-Markov, covariables, contrato completo).}
+
+Planteamos dos preguntas, cuántas semanas estará disponible un jugador y cuánto cuesta asegurar su salario, y las respondimos con una cadena de Markov multiestado, credibilidad bayesiana por posición y fragilidad Poisson-Gamma por jugador. Los supuestos de Markov se rechazan estadísticamente, pero con efectos pequeños, y usar el riesgo por duración casi no cambia las semanas esperadas. La propensión individual existe en todas las posiciones. Frente al porcentaje de juegos jugados, el modelo reduce en \cifraMejoraMaePct{} el error de las semanas perdidas en una temporada, corrige el sesgo de \cifraSesgoMcero{} semanas del método ingenuo y da probabilidades bien calibradas.
+
+Creemos que la aportación más útil del proyecto es la separación entre mala suerte y propensión. Con la credibilidad, un historial corto pesa poco y uno largo pesa mucho, y eso convierte una etiqueta subjetiva como \emph{injury prone} en una cantidad con incertidumbre que se puede tarificar. Las herramientas del curso, en particular las cadenas absorbentes, el análisis de primer paso y los procesos de conteo, resultaron suficientes para llegar ahí sin modelos de caja negra.
+
+Como trabajo futuro, la extensión natural es un modelo semi-Markov para la reserva, que puede construirse dentro de una cadena de Markov dividiendo $\estR$ en estados por duración. También convendría medir la exposición en jugadas con los conteos de participación que publica nflverse, agregar covariables como la edad y extender la prima a la duración completa de un contrato con descuento financiero.
