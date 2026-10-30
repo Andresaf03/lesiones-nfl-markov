@@ -28,6 +28,18 @@ def de_modelo(validacion: pl.DataFrame, modelo: str, columna: str) -> float:
     return float(validacion.filter(pl.col("modelo") == modelo)[columna][0])
 
 
+def extremos(tabla: pl.DataFrame, columna: str, minimo: str, maximo: str) -> dict[str, str]:
+    """Menor y mayor valor de `columna` entre grupos, cada uno con su grupo."""
+    orden = tabla.sort(columna)
+    menor, mayor = orden.row(0, named=True), orden.row(-1, named=True)
+    return {
+        minimo: pct(menor[columna]),
+        f"{minimo}Grupo": menor["grupo"],
+        maximo: pct(mayor[columna]),
+        f"{maximo}Grupo": mayor["grupo"],
+    }
+
+
 def principales(datos: Mapping[str, pl.DataFrame], transiciones: float) -> dict[str, str]:
     riesgo, semanas, validacion = datos["riesgo"], datos["semanas"], datos["validacion"]
     h5, semi = datos["h5"], datos["semi"]
@@ -40,9 +52,9 @@ def principales(datos: Mapping[str, pl.DataFrame], transiciones: float) -> dict[
     return {
         "Transiciones": f"{transiciones:,.0f}",
         "Jugadores": f"{datos['fragilidad'].height:,}",
-        "RiesgoMaximo": pct(riesgo["media"].max()),
+        **extremos(riesgo, "media", "RiesgoMinimo", "RiesgoMaximo"),
         "RiesgoQB": pct(riesgo.filter(pl.col("grupo") == "QB")["media"][0]),
-        "PrimaMaxima": pct(temporada["tasa_prima"].max()),
+        **extremos(temporada, "tasa_prima", "PrimaMinima", "PrimaMaxima"),
         "PrimaQB": pct(temporada.filter(pl.col("grupo") == "QB")["tasa_prima"][0]),
         "SemiMarkovMaximo": pct(semi["diferencia"].abs().max()),
         "MaeMcero": num(mae_cero),
@@ -142,6 +154,8 @@ def fragilidad(previas: pl.DataFrame) -> dict[str, str]:
         "CVMaxGrupo": mayor_cv["grupo"],
         "BMin": num(previas["b"].min(), 0),
         "BMax": num(previas["b"].max(), 0),
+        "BMinTemporadas": num(previas["b"].min() / actuarial.TEMPORADA, 1),
+        "BMaxTemporadas": num(previas["b"].max() / actuarial.TEMPORADA, 1),
     }
 
 
