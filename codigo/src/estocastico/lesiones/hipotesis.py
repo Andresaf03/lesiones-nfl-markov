@@ -10,16 +10,25 @@ Con más de 180 mil transiciones casi cualquier diferencia es significativa, as�
 que cada prueba reporta también el tamaño del efecto:
     H1, H2  G² / 2n: log-verosimilitud ganada por transición (nats). Cerca de
             0 significa que el modelo más complejo apenas predice mejor.
-    H3      máx |h_t − q̂|: cuánto se aleja el riesgo por duración del riesgo
-            constante de la geométrica.
+    H3      cuánto cambian las semanas esperadas de una racha si se usa el
+            riesgo por duración en vez del constante (el mayor cambio relativo
+            entre los horizontes de la póliza). Es lo que importa para decidir
+            si hace falta un semi-Markov.
     H4      D / gl (índice de dispersión; 1 es Poisson puro) y CV = 1/√a, la
             variación relativa de la tasa de lesión entre jugadores del grupo.
+
+En H3 el riesgo constante q̂ se ajusta a las mismas rachas que el riesgo por
+duración. Las rachas que empiezan en la primera semana de una cadena se
+descartan porque ya venían de antes, así que en S solo cuentan las que siguen a
+una lesión, y q̂_S es mayor que el 1 − p_SS de la cadena completa.
 
 Salidas en datos/procesados/:
     hipotesis.parquet           hipotesis, detalle, estadistico, gl, valor_p,
                                 rechaza, efecto, medida_efecto
     riesgo_permanencia.parquet  estado, t, en_riesgo, salidas, riesgo,
                                 riesgo_geometrico
+    semi_markov.parquet         estado, horizonte, semanas de racha con riesgo
+                                por duración y con riesgo constante
 """
 
 from __future__ import annotations
@@ -30,7 +39,7 @@ import numpy as np
 import polars as pl
 
 from estocastico.config import Config
-from estocastico.lesiones import ajuste
+from estocastico.lesiones import actuarial, ajuste
 from estocastico.nucleo import markov, poisson
 
 log = logging.getLogger(__name__)
@@ -40,6 +49,7 @@ SEMANA_CORTE = 10  # H2: semanas 1 a 9 contra 10 en adelante
 MAX_DURACION = 8  # H3: las duraciones de 8 semanas o más se juntan
 MIN_OBSERVACIONES = 200  # H1: mínimo para mostrar una probabilidad condicional
 NATS = "nats por transición"
+CAMBIO_SEMANAS = "cambio en semanas"
 
 
 def resultado(
@@ -108,27 +118,63 @@ def h2_homogeneidad(estados: pl.DataFrame, config: Config) -> list[dict[str, obj
 
 def h3_permanencias(
     estados: pl.DataFrame, config: Config
-) -> tuple[list[dict[str, object]], pl.DataFrame]:
-    """¿El riesgo de salir de cada estado es constante sin importar cuánto lleva ahí?"""
-    resultados, tablas = [], []
+) -> tuple[list[dict[str, object]], pl.DataFrame, pl.DataFrame]:
+    """¿El riesgo de salir de cada estado es constante sin importar cuánto lleva ahí?
+
+    Devuelve los resultados de la prueba, la tabla de riesgo por duración y el
+    impacto en semanas de racha (semi_markov), que es el efecto de H3.
+    """
+    resultados, tablas, impactos = [], [], []
     for estado in config.estados.transitorios:
         rachas = poisson.permanencias(estados, estado, unidad="cadena")
         tabla = poisson.tabla_riesgo(rachas, MAX_DURACION)
         g2, gl, p, q = poisson.prueba_geometrica(tabla)
-        efecto = float((tabla["riesgo"] - q).abs().max())
-        detalle = f"permanencia en {estado} ({rachas.height:,} rachas)"
-        resultados.append(resultado("H3", detalle, g2, gl, p, efecto, "máx |h_t − q̂|"))
-        tablas.append(
-            tabla.with_columns(pl.lit(estado).alias("estado"), pl.lit(q).alias("riesgo_geometrico"))
+        tabla = tabla.with_columns(
+            pl.lit(estado).alias("estado"), pl.lit(q).alias("riesgo_geometrico")
         )
+        impacto = impacto_semi_markov(tabla)
+        efecto = float(impacto["diferencia"].abs().max())
+        detalle = f"permanencia en {estado} ({rachas.height:,} rachas)"
+        resultados.append(resultado("H3", detalle, g2, gl, p, efecto, CAMBIO_SEMANAS))
+        tablas.append(tabla)
+        impactos.append(impacto)
         riesgos = ", ".join(f"t={t}: {h:.3f}" for t, h in tabla.select("t", "riesgo").iter_rows())
         log.info("H3 %s: q̂ = %.3f; riesgo de salir por semana: %s", estado, q, riesgos)
-    return resultados, pl.concat(tablas).select("estado", pl.exclude("estado"))
+    riesgo = pl.concat(tablas).select("estado", pl.exclude("estado"))
+    return resultados, riesgo, pl.concat(impactos)
 
 
-def h4_propension(estados: pl.DataFrame) -> list[dict[str, object]]:
+def impacto_semi_markov(riesgo: pl.DataFrame) -> pl.DataFrame:
+    """Semanas esperadas en una racha recién iniciada: riesgo por duración contra constante.
+
+    Con riesgo por duración h_t, P(seguir en el estado tras t pasos) = Π_{u≤t} (1 − h_u);
+    con el riesgo constante q̂, ajustado a las mismas rachas, es (1 − q̂)^t, que
+    es lo que supone una cadena de Markov. El último renglón de la tabla de
+    riesgo vale para todas las duraciones mayores. Se evalúa en los horizontes
+    de la póliza (actuarial.HORIZONTES).
+    """
+    filas = []
+    for (estado,), tabla in riesgo.group_by("estado", maintain_order=True):
+        h = tabla.sort("t")["riesgo"].to_numpy()
+        q = float(tabla["riesgo_geometrico"][0])
+        for horizonte in actuarial.HORIZONTES:
+            por_duracion = np.cumprod(1 - h[np.minimum(np.arange(horizonte), len(h) - 1)]).sum()
+            constante = ((1 - q) ** np.arange(1, horizonte + 1)).sum()
+            filas.append(
+                {
+                    "estado": estado,
+                    "horizonte": horizonte,
+                    "semanas_por_duracion": float(por_duracion),
+                    "semanas_constante": float(constante),
+                    "diferencia": float(constante / por_duracion - 1),
+                }
+            )
+    return pl.DataFrame(filas)
+
+
+def h4_propension(estados: pl.DataFrame, config: Config) -> list[dict[str, object]]:
     """¿Hay jugadores más propensos que otros de su misma posición, o todo es azar?"""
-    jugadores = ajuste.lesiones_por_jugador(estados)
+    jugadores = ajuste.lesiones_por_jugador(estados, config)
     salida = []
     for (grupo,), datos in jugadores.group_by("grupo", maintain_order=True):
         n = datos["lesiones"].to_numpy().astype(float)
@@ -145,17 +191,18 @@ def h4_propension(estados: pl.DataFrame) -> list[dict[str, object]]:
 
 def ejecutar(config: Config) -> None:
     estados = ajuste.entrenamiento(config)
-    h3, riesgo = h3_permanencias(estados, config)
+    h3, riesgo, semi = h3_permanencias(estados, config)
     tabla = pl.DataFrame(
         [
             *h1_orden(estados, config),
             *h2_homogeneidad(estados, config),
             *h3,
-            *h4_propension(estados),
+            *h4_propension(estados, config),
         ]
     )
     procesados = config.rutas.procesados
     tabla.write_parquet(procesados / "hipotesis.parquet")
     riesgo.write_parquet(procesados / "riesgo_permanencia.parquet")
+    semi.write_parquet(procesados / "semi_markov.parquet")
     with pl.Config(tbl_rows=40, tbl_width_chars=160, fmt_str_lengths=40):
         log.info("resultados:\n%s", tabla.drop("medida_efecto"))

@@ -67,9 +67,6 @@ def main(argv: list[str] | None = None) -> int:
     for etapa in seleccion:
         try:
             correr(etapa, CONFIG)
-        except NotImplementedError as pendiente:
-            log.error("Etapa '%s' pendiente (%s)", etapa.nombre, pendiente)
-            return 2
         except Exception:
             log.exception("Etapa '%s' falló", etapa.nombre)
             return 1

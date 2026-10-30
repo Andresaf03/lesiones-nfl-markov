@@ -66,6 +66,7 @@ GRUPOS_POSICION = MappingProxyType(
     }
 )
 GRUPO_DESCONOCIDO = "OTRO"
+TIPO_JUEGO = "REG"  # solo temporada regular: los playoffs no tienen a todos los equipos
 
 # Clase de cada fila de roster; la prioridad resuelve dos filas en la misma semana.
 RESERVA, UNIVERSO, CENSURA, SALIDA = "R", "U", "C", "X"
@@ -121,7 +122,7 @@ def roster_por_semana(rosters: pl.DataFrame, temporadas: Iterable[int]) -> pl.Da
     """Una fila por jugador-semana con su clase; ante traspasos gana la de mayor prioridad."""
     return (
         rosters.filter(
-            pl.col("game_type") == "REG",
+            pl.col("game_type") == TIPO_JUEGO,
             pl.col("gsis_id").is_not_null(),
             pl.col("season").is_in(list(temporadas)),
         )
@@ -187,7 +188,7 @@ def designaciones(lesiones: pl.DataFrame, temporadas: Iterable[int]) -> pl.DataF
     """La designación más grave de cada jugador-semana, ya como estado F o L."""
     return (
         lesiones.filter(
-            pl.col("game_type") == "REG",
+            pl.col("game_type") == TIPO_JUEGO,
             pl.col("gsis_id").is_not_null(),
             pl.col("report_status").is_in(list(ESTADO_DESIGNACION)),
         )
@@ -212,7 +213,7 @@ def designaciones(lesiones: pl.DataFrame, temporadas: Iterable[int]) -> pl.DataF
 def calendario(juegos: pl.DataFrame, temporadas: Iterable[int]) -> pl.DataFrame:
     """Semanas con partido de cada equipo y su siguiente semana con partido (nula al final)."""
     regulares = juegos.filter(
-        pl.col("game_type") == "REG", pl.col("season").is_in(list(temporadas))
+        pl.col("game_type") == TIPO_JUEGO, pl.col("season").is_in(list(temporadas))
     )
     por_equipo = pl.concat(
         [
@@ -334,6 +335,11 @@ def validar(tabla: pl.DataFrame, config: Config) -> None:
         errores.append("X aparece antes del final de una cadena")
     if tabla.select("temporada", "semana", "gsis_id").is_duplicated().any():
         errores.append("un jugador aparece dos veces en la misma semana")
+    # Una cadena solo termina por salida, ausencia o fin de temporada; si su último
+    # paso dice "continua", se cortó sin registrar por qué (por ejemplo, un traspaso).
+    finales = ultimo.filter(pl.col("u"), pl.col("estado") != "X")
+    if finales.filter(pl.col("desenlace") == "continua").height > 0:
+        errores.append("hay cadenas que terminan con desenlace 'continua'")
     if errores:
         raise ValueError("estados.parquet inválido: " + "; ".join(errores))
 

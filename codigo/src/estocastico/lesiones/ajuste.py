@@ -34,9 +34,6 @@ from estocastico.nucleo import Matriz, Vector, bayes, markov
 
 log = logging.getLogger(__name__)
 
-NIVEL_INTERVALO = 0.9
-LESION = ("L", "F", "R")
-
 
 @dataclass(frozen=True)
 class AjusteM2:
@@ -140,9 +137,10 @@ def tabla_m2(grupos: Mapping[str, Matriz], m2: AjusteM2, config: Config) -> pl.D
     piezas = []
     for g, conteos in grupos.items():
         alpha = m2.alphas[g]
-        inferior, superior = bayes.intervalos_dirichlet(alpha, NIVEL_INTERVALO)
+        inferior, superior = bayes.intervalos_dirichlet(alpha, config.nivel_intervalo)
         media = con_absorbentes(bayes.media_dirichlet(alpha), config)
         markov.validar_estocastica(media)
+        # Z = n / (n + κ) de cada fila (bayes.factor_credibilidad); X no tiene κ.
         por_fila = conteos.sum(axis=1)
         z = np.where(np.isnan(m2.kappas), np.nan, por_fila / (por_fila + m2.kappas))
         columnas = {
@@ -165,9 +163,9 @@ def riesgo_semanal(alpha: Matriz, config: Config) -> tuple[float, float, float]:
     Beta(α_L + α_F + α_R, resto).
     """
     fila = alpha[config.estados.indice("S")]
-    lesion = fila[list(config.estados.indices(LESION))].sum()
+    lesion = fila[list(config.estados.indices(config.estados.lesion))].sum()
     colapsada = np.array([[lesion, fila.sum() - lesion]])
-    inferior, superior = bayes.intervalos_dirichlet(colapsada, NIVEL_INTERVALO)
+    inferior, superior = bayes.intervalos_dirichlet(colapsada, config.nivel_intervalo)
     return lesion / fila.sum(), float(inferior[0, 0]), float(superior[0, 0])
 
 
@@ -175,7 +173,7 @@ def resumir(p_liga: Matriz, grupos: Mapping[str, Matriz], m2: AjusteM2, config: 
     estados = config.estados.todos
     log.info("M1, P̂ de la liga (filas = origen %s):\n%s", estados, np.round(p_liga, 3))
     for i in config.estados.indices(config.estados.transitorios):
-        zs = [n[i].sum() / (n[i].sum() + m2.kappas[i]) for n in grupos.values()]
+        zs = [bayes.factor_credibilidad(n[i].sum(), m2.kappas[i]) for n in grupos.values()]
         log.info(
             "fila %s: κ = %s, Z de %.2f a %.2f",
             estados[i],
@@ -198,7 +196,7 @@ def resumir(p_liga: Matriz, grupos: Mapping[str, Matriz], m2: AjusteM2, config: 
         )
 
 
-def lesiones_por_jugador(estados: pl.DataFrame) -> pl.DataFrame:
+def lesiones_por_jugador(estados: pl.DataFrame, config: Config) -> pl.DataFrame:
     """Por jugador: grupo más frecuente, lesiones (S → L, F o R) y exposición (pasos desde S)."""
     desde_sano = (
         estados.sort("cadena", "paso")
@@ -209,14 +207,14 @@ def lesiones_por_jugador(estados: pl.DataFrame) -> pl.DataFrame:
         desde_sano.group_by("gsis_id")
         .agg(
             pl.col("grupo_posicion").mode().sort().first().alias("grupo"),
-            pl.col("destino").is_in(LESION).sum().cast(pl.Int64).alias("lesiones"),
+            pl.col("destino").is_in(config.estados.lesion).sum().cast(pl.Int64).alias("lesiones"),
             pl.len().cast(pl.Int64).alias("exposicion"),
         )
         .sort("gsis_id")
     )
 
 
-def ajustar_m3(jugadores: pl.DataFrame) -> tuple[pl.DataFrame, pl.DataFrame]:
+def ajustar_m3(jugadores: pl.DataFrame, config: Config) -> tuple[pl.DataFrame, pl.DataFrame]:
     """Previa Gamma(a_g, b_g) por grupo (Bayes empírico) y posterior de cada jugador."""
     previas = []
     for (g,), datos in jugadores.group_by("grupo", maintain_order=True):
@@ -233,11 +231,12 @@ def ajustar_m3(jugadores: pl.DataFrame) -> tuple[pl.DataFrame, pl.DataFrame]:
         tabla["lesiones"].to_numpy(),
         tabla["exposicion"].to_numpy(),
     )
-    inferior, superior = bayes.intervalo_gamma(a_post, b_post, NIVEL_INTERVALO)
+    inferior, superior = bayes.intervalo_gamma(a_post, b_post, config.nivel_intervalo)
     fragilidad = tabla.with_columns(
         (pl.col("lesiones") / pl.col("exposicion")).alias("tasa_cruda"),
         pl.Series("a_post", a_post),
         pl.Series("b_post", b_post),
+        # Credibilidad del historial propio: Z = e / (e + b).
         (pl.col("exposicion") / (pl.col("exposicion") + pl.col("b"))).alias("z"),
         pl.Series("lambda_media", a_post / b_post),
         pl.Series("lambda_inf90", inferior),
@@ -253,6 +252,9 @@ def ejecutar(config: Config) -> None:
         g: contar(estados.filter(pl.col("grupo_posicion") == g), config)
         for g in sorted(estados["grupo_posicion"].unique())
     }
+    # Con un grupo por cadena (grupo_de_inicio), los grupos reparten las transiciones de M1.
+    if not np.array_equal(sum(grupos.values()), conteos_liga):
+        raise ValueError("los conteos por grupo no suman los de la liga: hay cadenas partidas")
     m2 = ajustar_m2(grupos, p_liga, config)
     procesados = config.rutas.procesados
     a_tabla({"conteo": conteos_liga, "p": p_liga}, config.estados.todos).write_parquet(
@@ -265,7 +267,7 @@ def ejecutar(config: Config) -> None:
         len(config.muestra.entrenamiento),
     )
     resumir(p_liga, grupos, m2, config)
-    fragilidad, previas = ajustar_m3(lesiones_por_jugador(estados))
+    fragilidad, previas = ajustar_m3(lesiones_por_jugador(estados, config), config)
     previas.write_parquet(procesados / "m3_previas.parquet")
     fragilidad.write_parquet(procesados / "m3_fragilidad.parquet")
     resumir_m3(fragilidad, previas)
@@ -273,7 +275,7 @@ def ejecutar(config: Config) -> None:
 
 def resumir_m3(fragilidad: pl.DataFrame, previas: pl.DataFrame) -> None:
     """Previas por grupo y el contraste entre ranking crudo y ranking con credibilidad."""
-    for g, _a, b, tasa, cv in previas.iter_rows():
+    for g, b, tasa, cv in previas.select("grupo", "b", "tasa_media", "cv").iter_rows():
         log.info(
             "M3 %s: tasa media %.2f%% por semana sano, CV entre jugadores %.2f, b = %.0f semanas",
             g.ljust(4),

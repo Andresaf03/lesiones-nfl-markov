@@ -73,7 +73,7 @@ def principales(datos: Mapping[str, pl.DataFrame], transiciones: float) -> dict[
 def muestra(config: Config) -> dict[str, str]:
     """Evidencia de la selección de temporadas (docs/estados.md), leída de los datos crudos."""
     rosters = pl.read_parquet(config.rutas.crudos / "rosters_weekly.parquet").filter(
-        pl.col("game_type") == "REG"
+        pl.col("game_type") == estados.TIPO_JUEGO
     )
     activos = (
         rosters.filter(
@@ -204,7 +204,7 @@ def validacion(tabla: pl.DataFrame, calibracion: pl.DataFrame) -> dict[str, str]
         "LogScoreModelo": num(de_modelo(tabla, "M2+M3", "log_score"), 3),
         "BrierMcero": num(de_modelo(tabla, "M0", "brier"), 3),
         "BrierModelo": num(de_modelo(tabla, "M2+M3", "brier"), 3),
-        "TemporadasPrueba": f"{int(de_modelo(tabla, 'M0', 'temporadas')):,}",
+        "CadenasPrueba": f"{int(de_modelo(tabla, 'M0', 'cadenas')):,}",
         "TransicionesPrueba": f"{int(de_modelo(tabla, 'M0', 'transiciones')):,}",
         "CalibracionPredicho": pct(sobreconfiado["predicho"]),
         "CalibracionObservado": pct(sobreconfiado["observado"], 0),

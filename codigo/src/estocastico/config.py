@@ -1,15 +1,15 @@
-"""Configuración central: rutas, muestra, estados y semilla.
+"""Configuración compartida: rutas, muestra, estados, semilla y niveles.
 
-Ninguna etapa define constantes propias; todo sale de aquí. Las rutas se
-resuelven desde la raíz del repositorio, así que el código corre igual desde
-`make` en la raíz o desde `codigo/`.
+Aquí vive lo que usan varias etapas. Las constantes de un solo tema se quedan en
+su módulo, junto a la lógica que explican (por ejemplo, la temporada de la
+póliza en `lesiones.actuarial`). Las rutas se resuelven desde la raíz del
+repositorio, así que el código corre igual desde `make` en la raíz o desde `codigo/`.
 """
 
 from __future__ import annotations
 
 from dataclasses import dataclass, field
 from pathlib import Path
-from types import MappingProxyType
 
 # config.py → estocastico → src → codigo → raíz del repositorio
 RAIZ = Path(__file__).resolve().parents[3]
@@ -18,25 +18,13 @@ RAIZ = Path(__file__).resolve().parents[3]
 @dataclass(frozen=True)
 class Rutas:
     crudos: Path = RAIZ / "datos" / "crudos"
-    intermedios: Path = RAIZ / "datos" / "intermedios"
     procesados: Path = RAIZ / "datos" / "procesados"
     figuras: Path = RAIZ / "resultados" / "figuras"
     tablas: Path = RAIZ / "resultados" / "tablas"
 
     def crear(self) -> None:
-        for ruta in (self.crudos, self.intermedios, self.procesados, self.figuras, self.tablas):
+        for ruta in (self.crudos, self.procesados, self.figuras, self.tablas):
             ruta.mkdir(parents=True, exist_ok=True)
-
-
-ETIQUETAS_ESTADO = MappingProxyType(
-    {
-        "S": "Disponible",
-        "L": "Limitado (Questionable/Doubtful)",
-        "F": "Fuera (Out)",
-        "R": "Reserva por lesión (IR/PUP)",
-        "X": "Salida del roster",
-    }
-)
 
 
 @dataclass(frozen=True)
@@ -46,6 +34,9 @@ class Estados:
     todos: tuple[str, ...] = ("S", "L", "F", "R", "X")
     transitorios: tuple[str, ...] = ("S", "L", "F", "R")
     absorbentes: tuple[str, ...] = ("X",)
+    # Una lesión es salir de S hacia cualquiera de estos; M3 cuenta esas salidas.
+    lesion: tuple[str, ...] = ("L", "F", "R")
+    # El jugador cuenta como disponible en S y en L; el seguro paga en F y en R.
     disponibles: tuple[str, ...] = ("S", "L")
     cubiertos_por_seguro: tuple[str, ...] = ("F", "R")
 
@@ -66,17 +57,10 @@ class Muestra:
     # Se bajan también las temporadas excluidas: el EDA de docs/estados.md las usa
     # como evidencia de por qué quedan fuera.
     descarga: tuple[int, ...] = tuple(range(2012, 2026))
-    tipo_juego: str = "REG"
-    # 16 juegos y 17 semanas hasta 2020; 17 juegos y 18 semanas desde 2021.
-    juegos_desde_2021: int = 17
-    juegos_hasta_2020: int = 16
 
     @property
     def todas(self) -> tuple[int, ...]:
         return self.entrenamiento + self.prueba
-
-    def juegos(self, temporada: int) -> int:
-        return self.juegos_desde_2021 if temporada >= 2021 else self.juegos_hasta_2020
 
 
 @dataclass(frozen=True)
@@ -86,7 +70,15 @@ class Config:
     muestra: Muestra = field(default_factory=Muestra)
     semilla: int = 20261028
     n_muestras_posterior: int = 4000
+    # Todos los intervalos que se reportan (posterior, bootstrap) son al 90%.
+    nivel_intervalo: float = 0.90
     percentil_recargo: float = 0.90
+
+    @property
+    def cuantiles_intervalo(self) -> tuple[float, float]:
+        """Cuantiles inferior y superior del intervalo central, (0.05, 0.95) al 90%."""
+        cola = round((1 - self.nivel_intervalo) / 2, 10)
+        return cola, 1 - cola
 
 
 CONFIG = Config()

@@ -53,7 +53,9 @@ def prueba_poisson_vs_binomial_negativa(
     poisson = log_verosimilitud_poisson(conteos, exposiciones, conteos.sum() / exposiciones.sum())
     mezcla = bayes.log_verosimilitud_gamma_poisson(conteos, exposiciones, a, b)
     estadistico = max(0.0, 2 * (mezcla - poisson))
-    return estadistico, float(0.5 * chi2.sf(estadistico, 1)), (a, b)
+    # La masa ½ en χ²_0 está en el 0: con estadístico 0 el valor p es 1, no ½.
+    valor_p = 1.0 if estadistico == 0 else float(0.5 * chi2.sf(estadistico, 1))
+    return estadistico, valor_p, (a, b)
 
 
 def permanencias(

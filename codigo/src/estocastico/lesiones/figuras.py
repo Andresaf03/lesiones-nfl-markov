@@ -29,6 +29,7 @@ from matplotlib.ticker import PercentFormatter
 
 from estocastico.config import Config
 from estocastico.lesiones import actuarial, ajuste, cifras, tablas
+from estocastico.lesiones.tablas import leer
 
 log = logging.getLogger(__name__)
 
@@ -160,7 +161,7 @@ def figura_riesgo_permanencia(riesgo: pl.DataFrame, config: Config) -> None:
             color=NARANJA,
             linestyle="--",
             linewidth=1.3,
-            label="constante (Markov)",
+            label="constante, como en Markov",
         )
         ax.set_title(NOMBRES[estado])
         marcas = [1, 3, 5, int(t.max())]
@@ -287,10 +288,6 @@ def figura_calibracion(calibracion: pl.DataFrame, config: Config) -> None:
     ax.set_ylabel("frecuencia observada")
     ax.legend(loc="upper left", fontsize=7.5)
     guardar(fig, "calibracion.pdf", config)
-
-
-def leer(nombre: str, config: Config) -> pl.DataFrame:
-    return pl.read_parquet(config.rutas.procesados / f"{nombre}.parquet")
 
 
 def ejecutar(config: Config) -> None:

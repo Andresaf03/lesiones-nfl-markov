@@ -213,4 +213,11 @@ Hackathon ISAC. No se planea nada del proyecto.
   - Avance del 30 oct:
     - `make limpiar && make todo` corre sin errores en unos 30 s, compilación de LaTeX incluida. Regenera los datos procesados, las figuras, las tablas, las macros y los dos PDF. Git no ve cambios en `resultados/`, así que las figuras, tablas y macros versionadas salen idénticas byte a byte. No se volvió a descargar nflverse: `descargar` se salta los crudos que ya existen.
     - README y specs quedaron al día: estado final, LuaLaTeX, H2 y H3 como se implementaron, κ cerrada y criterios de aceptación marcados. Ninguna cifra a mano en el documento ni en las láminas, y ni palabras repetidas ni macros sin expandir en los PDF.
+    - Revisión final con `/code-review` y un revisor independiente:
+      - Sin errores críticos. La matemática se verificó contra SciPy y no hay fugas entre entrenamiento y prueba.
+      - **H3:** el riesgo constante de la figura se llamaba "Markov", pero se ajusta a las mismas rachas; en S es 9.3% contra el 6.9% de la cadena. Además, el efecto `máx |h_t − q̂|` lo dominaban renglones con pocos casos. Ahora el efecto es el cambio relativo en semanas de racha, y el cálculo semi-Markov pasó de `actuarial` a `hipotesis`.
+      - **Log score de M0:** depende del piso numérico, y ahora el texto lo dice. La conclusión se apoya en el Brier y el MAE.
+      - **Código:** `config` sin código muerto y con el nivel del intervalo y los estados de lesión en un solo lugar; `validacion` con un `Insumos` tipado y funciones más cortas; el valor p de Self-Liang corregido cuando el estadístico es 0; dos invariantes nuevos (ninguna cadena termina en "continua" y los grupos suman los conteos de la liga); docstrings precisos sobre la cadena sin X.
+      - **Texto:** X es salida del roster, no de la liga. La lámina de datos explica las siglas de las posiciones.
+      - Tras el refactor solo cambiaron la tabla de H3, la etiqueta de su figura y una macro renombrada. Todo lo demás en `resultados/` quedó idéntico byte a byte.
     - Falta el ensayo cronometrado de Andrés y ajustar los tiempos de `guion.md` si hace falta.

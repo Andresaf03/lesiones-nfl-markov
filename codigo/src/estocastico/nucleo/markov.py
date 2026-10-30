@@ -200,10 +200,12 @@ def tiempo_esperado_absorcion(N: Matriz) -> Vector:
 
 
 def condicionar_sin(P: np.ndarray, estado: int) -> np.ndarray:
-    """P (…, m, m) condicionada a no entrar a `estado`: sin esa columna y filas renormalizadas.
+    """P (…, m, m) sin la columna de `estado` y con cada fila renormalizada.
 
-    Es la cadena de quien sigue fuera de `estado` (por ejemplo, del jugador que
-    sigue en la liga). La fila de `estado` queda como absorbente.
+    Cada paso queda condicionado a no entrar a `estado` en ese paso, por ejemplo,
+    a que el jugador no salga del roster esta semana. Si entrar a `estado` es raro,
+    se parece mucho a condicionar a no entrar nunca. La fila de `estado` queda
+    como absorbente.
     """
     condicionada = P.copy()
     condicionada[..., estado] = 0.0
@@ -217,7 +219,8 @@ def prob_alcanzar(P: Matriz, inicio: int, destino: int, horizonte: int) -> float
     """P(llegar a `destino` en a lo más `horizonte` pasos desde `inicio`).
 
     Se vuelve absorbente el destino; entonces (P^h)[inicio, destino] es la
-    probabilidad de haber llegado antes del paso h, sin importar qué pasó después.
+    probabilidad de haber llegado en alguno de los pasos 0..h, sin importar qué
+    pasó después.
     """
     validar_estocastica(P)
     absorbente = P.copy()

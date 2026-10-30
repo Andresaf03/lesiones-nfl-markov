@@ -83,7 +83,7 @@ uv run --project codigo python -m estocastico ajustar
 │       ├── config.py         rutas, temporadas, estados, semilla
 │       ├── nucleo/           matemática genérica: markov, bayes, poisson
 │       └── lesiones/         aplicación NFL: descarga ... figuras
-├── datos/                    crudos, intermedios, procesados (no se versiona)
+├── datos/                    crudos y procesados (no se versiona)
 ├── resultados/               figuras/ y tablas/ (sí se versiona)
 ├── documento/                LaTeX: main.tex, secciones/, tikz/, referencias.bib
 └── presentacion/             Beamer: main.tex, guion.md

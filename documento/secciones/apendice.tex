@@ -6,7 +6,7 @@ Sea $T_d = \min\{n \ge 0 : X_n = d\}$ y $m_i = \E[T_d \mid X_0 = i]$. Condiciona
 \[
   m_i = 1 + \sum_{j \ne d} p_{ij}\, m_j, \qquad m_d = 0,
 \]
-es decir, $(\mI - \mP_{-d,-d})\,\mathbf{m} = \uno$, donde $\mP_{-d,-d}$ quita la fila y la columna de $d$ \parencite{norris1997, ross2019}. Para el regreso a $\estS$ aplicamos esta ecuación a la cadena condicionada a seguir en la liga, que se obtiene quitando la columna de $\estX$ y renormalizando las filas; sin ese condicionamiento el sistema sería singular, porque desde $\estX$ nunca se vuelve a $\estS$.
+es decir, $(\mI - \mP_{-d,-d})\,\mathbf{m} = \uno$, donde $\mP_{-d,-d}$ quita la fila y la columna de $d$ \parencite{norris1997, ross2019}. Para el regreso a $\estS$ aplicamos esta ecuación a la cadena sin $\estX$, que se obtiene quitando su columna y renormalizando las filas, es decir, condicionando cada paso a no salir del roster; sin ese condicionamiento el sistema sería singular, porque desde $\estX$ nunca se vuelve a $\estS$.
 
 \subsection*{Matriz fundamental}
 

@@ -17,7 +17,7 @@ Sea $X_n$ el estado de un jugador en su $n$-ésima semana de partido. Estimamos 
   \label{fig:matriz}
 \end{figure}
 
-Como $\estX$ es absorbente, la matriz tiene la forma canónica $\mP = \begin{pmatrix} \mQ & \mR \\ 0 & \mI \end{pmatrix}$, con $\mQ$ las transiciones entre estados transitorios. De aquí salen las medidas de cadenas absorbentes que usamos, cuyas derivaciones están en el apéndice~\ref{sec:apendice}. La matriz fundamental $\mN = (\mI - \mQ)^{-1}$ da el número esperado de semanas en cada estado antes de salir de la liga, y el análisis de primer paso da cuántas semanas tarda en promedio un jugador en volver a $\estS$. Con la matriz de la liga, volver a estar disponible toma \cifraRegresoL{} semanas desde $\estL$ y \cifraRegresoF{} desde $\estF$. Desde $\estR$ el promedio es de \cifraRegresoR{} semanas, pero esa cifra hay que leerla junto con otra: solo el \cifraVuelveR{} de quienes entran a la reserva vuelve antes de que termine la temporada. La mayoría de las reservas, entonces, cuestan el resto del año. Además, un jugador sano llega a $\estR$ en algún momento de la temporada con probabilidad \cifraReservaTemporada{}.
+Como $\estX$ es absorbente, la matriz tiene la forma canónica $\mP = \begin{pmatrix} \mQ & \mR \\ 0 & \mI \end{pmatrix}$, con $\mQ$ las transiciones entre estados transitorios. De aquí salen las medidas de cadenas absorbentes que usamos, cuyas derivaciones están en el apéndice~\ref{sec:apendice}. La matriz fundamental $\mN = (\mI - \mQ)^{-1}$ da el número esperado de semanas en cada estado antes de salir del roster, y el análisis de primer paso da cuántas semanas tarda en promedio un jugador en volver a $\estS$. Con la matriz de la liga, volver a estar disponible toma \cifraRegresoL{} semanas desde $\estL$ y \cifraRegresoF{} desde $\estF$. Desde $\estR$ el promedio es de \cifraRegresoR{} semanas, pero esa cifra hay que leerla junto con otra: solo el \cifraVuelveR{} de quienes entran a la reserva vuelve antes de que termine la temporada. La mayoría de las reservas, entonces, cuestan el resto del año. Además, un jugador sano llega a $\estR$ en algún momento de la temporada con probabilidad \cifraReservaTemporada{}.
 
 La matriz fundamental también da las semanas de partido esperadas en el roster antes de salir, que para la liga son \cifraVidaRoster{} (unas \cifraVidaRosterTemporadas{} temporadas). Esta medida extrapola la tasa de salida observada a mitad de temporada como si las semanas fueran consecutivas, así que no debe leerse como la duración de una carrera.
 
@@ -63,18 +63,18 @@ La \cref{tab:hipotesis_markov} reúne las pruebas sobre la estructura de la cade
 
 \begin{table}[ht]
   \centering
-  \caption{Pruebas sobre la estructura de Markov (H1 a H3). El efecto de H1 y H2 es la log-verosimilitud ganada por transición; el de H3, la mayor distancia entre el riesgo por duración y el constante.}
+  \caption{Pruebas sobre la estructura de Markov (H1 a H3). El efecto de H1 y H2 es la log-verosimilitud ganada por transición; el de H3, el mayor cambio relativo en las semanas esperadas de una racha al usar el riesgo por duración en lugar del constante.}
   \label{tab:hipotesis_markov}
   \small
   \tabla{hipotesis_markov}
 \end{table}
 
-H3 es la prueba más informativa porque cada estado se comporta distinto (\cref{fig:riesgo_permanencia}). En $\estF$ no rechazamos la falta de memoria (valor p de \cifraHTresFValorP), de modo que estar fuera tiene una duración geométrica. En $\estS$ aparece una recaída moderada: después de volver, el riesgo de salir de $\estS$ es \cifraRecaidaInicio{} la primera semana y baja a \cifraRecaidaSiete{} hacia la séptima, frente a un riesgo constante de \cifraRecaidaConstante. En $\estL$ la dependencia es fuerte, porque cuanto más tiempo lleva un jugador limitado menos probable es que se resuelva su situación (de \cifraLimitadoInicio{} a \cifraLimitadoSiete). En $\estR$ se ven las estancias mínimas de la lista de lesionados: el riesgo de salir es \cifraReservaUno{} y \cifraReservaDos{} en las dos primeras semanas y sube a \cifraReservaCuatro{} en la cuarta, contra \cifraReservaConstante{} constante. Aun así, al recalcular las semanas esperadas de cada racha con el riesgo por duración, la diferencia con la cadena de Markov es de a lo más \cifraSemiMarkovMaximo{}, así que conservamos el modelo de Markov por su sencillez.
+H3 es la prueba más informativa porque cada estado se comporta distinto (\cref{fig:riesgo_permanencia}). En $\estF$ no rechazamos la falta de memoria (valor p de \cifraHTresFValorP), de modo que estar fuera tiene una duración geométrica. En $\estS$ aparece una recaída moderada: después de volver, el riesgo de salir de $\estS$ es \cifraRecaidaInicio{} la primera semana y baja a \cifraRecaidaSiete{} hacia la séptima, frente a un riesgo constante de \cifraRecaidaConstante. Este riesgo constante se ajusta a las mismas rachas que el riesgo por duración, y en $\estS$ esas rachas son solo las que siguen a una lesión, porque las que empiezan con la cadena ya venían de antes; por eso es mayor que el $1 - \hat p_{SS}$ de la \cref{fig:matriz}. En $\estL$ la dependencia es fuerte, porque cuanto más tiempo lleva un jugador limitado menos probable es que se resuelva su situación (de \cifraLimitadoInicio{} a \cifraLimitadoSiete). En $\estR$ se ven las estancias mínimas de la lista de lesionados: el riesgo de salir es \cifraReservaUno{} y \cifraReservaDos{} en las dos primeras semanas y sube a \cifraReservaCuatro{} en la cuarta, contra \cifraReservaConstante{} constante. Aun así, al recalcular las semanas esperadas de cada racha con el riesgo por duración, la diferencia con el riesgo constante es de a lo más \cifraSemiMarkovMaximo{} (columna de efecto de la \cref{tab:hipotesis_markov}), así que conservamos el modelo de Markov por su sencillez.
 
 \begin{figure}[ht]
   \centering
   \includegraphics[width=\linewidth]{riesgo_permanencia}
-  \caption{Riesgo de salir de cada estado según las semanas que lleva en él (azul) contra el riesgo constante que supone la cadena de Markov (naranja). El último punto agrupa ocho semanas o más.}
+  \caption{Riesgo de salir de cada estado según las semanas que lleva en él (azul) contra el riesgo constante ajustado a las mismas rachas, que es lo que supone una cadena de Markov (naranja). El último punto agrupa ocho semanas o más.}
   \label{fig:riesgo_permanencia}
 \end{figure}
 
@@ -102,7 +102,7 @@ Con la matriz de cada jugador calculamos las semanas esperadas disponibles y las
 
 \begin{table}[ht]
   \centering
-  \caption{Medidas de absorción por posición: semanas esperadas para volver a $\estS$ (primer paso, entre quienes siguen en la liga), probabilidad de volver desde $\estR$ y de llegar a $\estR$ en una temporada, y semanas de partido esperadas en el roster (matriz fundamental). Los intervalos al 90\% vienen del posterior de M2.}
+  \caption{Medidas de absorción por posición: semanas esperadas para volver a $\estS$ (primer paso, entre quienes siguen en el roster), probabilidad de volver desde $\estR$ y de llegar a $\estR$ en una temporada, y semanas de partido esperadas en el roster (matriz fundamental). Los intervalos al 90\% vienen del posterior de M2.}
   \label{tab:analisis_cadena}
   \small
   \tabla{analisis_cadena}
@@ -127,7 +127,7 @@ La \cref{tab:primas} aplica el modelo completo a cuatro jugadores elegidos con u
 
 \subsection{Validación fuera de muestra}
 
-Para H5 comparamos los cuatro modelos en las temporadas 2024 y 2025 con \cifraTransicionesPrueba{} transiciones semanales y \cifraTemporadasPrueba{} cadenas de temporada completa (\cref{tab:validacion}). La evaluación es entre jugadores que siguen en la liga, así que quitamos las salidas y renormalizamos las matrices. En la predicción semanal la ventaja de la cadena es enorme, con un \emph{log score} de \cifraLogScoreModelo{} contra \cifraLogScoreMcero{} de M0, pero buena parte de esa diferencia se explica porque M0 ignora el estado actual del jugador. La comparación más justa para el seguro es la de la temporada completa: el error absoluto medio en las semanas fuera o en reserva baja de \cifraMaeMcero{} con M0 a \cifraMaeModelo{} con M2+M3, una mejora de \cifraMejoraMae{} semanas (IC90 de \cifraMejoraMaeInf{} a \cifraMejoraMaeSup) que equivale a \cifraMejoraMaePct{}. Además, el sesgo medio de M0, medido como predicho menos observado, es de \cifraSesgoMcero{} semanas por temporada, es decir, subestima las semanas perdidas, mientras que M2+M3 casi no tiene sesgo.
+Para H5 comparamos los cuatro modelos en las temporadas 2024 y 2025 con \cifraTransicionesPrueba{} transiciones semanales y \cifraCadenasPrueba{} cadenas de temporada completa (\cref{tab:validacion}). La evaluación es entre jugadores que siguen en el roster, así que quitamos las salidas y renormalizamos las matrices. En la predicción semanal la ventaja de la cadena es enorme, con un \emph{log score} de \cifraLogScoreModelo{} contra \cifraLogScoreMcero{} de M0, pero esa diferencia exagera la ventaja por dos razones. M0 ignora el estado actual del jugador y, además, le asigna probabilidad 1 a quien nunca dejó de estar disponible en el entrenamiento; cuando ese jugador se lesiona, el \emph{log score} de M0 depende del piso numérico que ponemos a las probabilidades extremas. Por eso apoyamos la conclusión en el Brier y en el error de temporada, que no dependen de ese piso. La comparación más justa para el seguro es la de la temporada completa: el error absoluto medio en las semanas fuera o en reserva baja de \cifraMaeMcero{} con M0 a \cifraMaeModelo{} con M2+M3, una mejora de \cifraMejoraMae{} semanas (IC90 de \cifraMejoraMaeInf{} a \cifraMejoraMaeSup) que equivale a \cifraMejoraMaePct{}. Además, el sesgo medio de M0, medido como predicho menos observado, es de \cifraSesgoMcero{} semanas por temporada, es decir, subestima las semanas perdidas, mientras que M2+M3 casi no tiene sesgo.
 
 \begin{table}[ht]
   \centering
@@ -145,6 +145,6 @@ La fragilidad también aporta fuera de muestra, aunque poco en promedio. Frente 
 \begin{figure}[ht]
   \centering
   \includegraphics[width=0.55\linewidth]{calibracion}
-  \caption{Calibración de la probabilidad de estar disponible la semana siguiente en 2024 y 2025, por decil de la probabilidad predicha.}
+  \caption{Calibración de la probabilidad de estar disponible la semana siguiente en 2024 y 2025, por decil de la probabilidad predicha. M0 tiene menos puntos porque muchos jugadores empatan en 100\%.}
   \label{fig:calibracion}
 \end{figure}

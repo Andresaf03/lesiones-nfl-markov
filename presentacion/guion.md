@@ -31,7 +31,7 @@ Las cuatro láminas de respaldo (derivaciones, primas de los jugadores de ejempl
 
 **4. La propuesta.** Leer el diagrama de izquierda a derecha. M1 da la dinámica, M2 ajusta por posición y M3 por jugador. Insistir en que todo es conjugado, así que no hay simulación MCMC ni caja negra. M0 es la práctica actual y sirve de línea base.
 
-**5. Datos.** Las cuatro tablas en una frase. Explicar por qué no están 2016 y 2020: en esos años los datos se registran con otras reglas, y mezclarlos haría pasar un cambio de definición por un cambio en las lesiones. Ajuste hasta 2023 y validación en 2024 y 2025.
+**5. Datos.** Las cuatro tablas en una frase. Explicar por qué no están 2016 y 2020: en esos años los datos se registran con otras reglas, y mezclarlos haría pasar un cambio de definición por un cambio en las lesiones. Ajuste hasta 2023 y validación en 2024 y 2025. Leer de pasada la nota de los nueve grupos de posición, porque las figuras de después usan esas siglas.
 
 **6. Los estados.** Recorrer la cadena. L y F salen del reporte semanal; R de las listas médicas del roster. X es absorbente y equivale al fin de la póliza. Decir que es la misma estructura que el modelo de incapacidad de un seguro de salud: sano, enfermo, inválido y muerto.
 
@@ -60,5 +60,5 @@ Las cuatro láminas de respaldo (derivaciones, primas de los jugadores de ejempl
 - **¿Por qué Markov si se rechaza?** Por el tamaño del efecto: el riesgo por duración cambia poco las semanas esperadas. Lámina 10.
 - **¿Por qué no un modelo de aprendizaje automático?** Porque las preguntas son de tiempos y probabilidades de estado, que la cadena responde en forma cerrada y explicable. Además, el objetivo es tarificar con incertidumbre, no solo predecir.
 - **¿Cómo se eligieron los jugadores de ejemplo?** Con una regla fija en el código: estrella más frágil, estrella más durable, QB mejor pagado y RB mejor pagado. Respaldo de primas.
-- **¿Qué pasa con quienes salen de la liga?** La validación los quita y renormaliza; el seguro no cubre esas salidas. Lámina 15.
+- **¿Qué pasa con quienes salen del roster?** La validación los quita y renormaliza; el seguro no cubre esas salidas. Lámina 15.
 - **Derivaciones de primer paso, matriz fundamental o conjugados:** lámina de respaldo.

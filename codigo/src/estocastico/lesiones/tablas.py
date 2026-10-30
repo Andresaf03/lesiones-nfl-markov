@@ -96,23 +96,20 @@ def tabla_matriz_liga(P: Matriz, config: Config) -> str:
 
 
 # Medidas de efecto de hipotesis.parquet en notación del documento.
-MEDIDAS = {"máx |h_t − q̂|": r"$\max_t |h_t - \hat q|$"}
+def efecto_markov(hipotesis: str, efecto: float) -> str:
+    """H1 y H2 se miden en nats por transición; H3, como cambio relativo en semanas."""
+    return pct(efecto) if hipotesis == "H3" else num(efecto, 4)
 
 
 def tabla_hipotesis_markov(hipotesis: pl.DataFrame) -> str:
+    columnas = ("hipotesis", "detalle", "estadistico", "gl", "valor_p", "efecto", "medida_efecto")
     filas = [
-        [
-            h,
-            escapar(d),
-            num(g2, 1),
-            str(gl),
-            valor_p(p),
-            num(efecto, 4),
-            MEDIDAS.get(medida, escapar(medida)),
-        ]
-        for h, d, g2, gl, p, _, efecto, medida in hipotesis.filter(
+        [h, escapar(d), num(g2, 1), str(gl), valor_p(p), efecto_markov(h, efecto), escapar(medida)]
+        for h, d, g2, gl, p, efecto, medida in hipotesis.filter(
             pl.col("hipotesis").is_in(["H1", "H2", "H3"])
-        ).iter_rows()
+        )
+        .select(columnas)
+        .iter_rows()
     ]
     encabezados = ["", "Prueba", "Estadístico", "gl", "Valor p", "Efecto", "Medida del efecto"]
     return tabular(encabezados, filas, "llrrrrl")

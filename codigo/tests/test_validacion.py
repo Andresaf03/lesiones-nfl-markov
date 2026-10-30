@@ -41,7 +41,7 @@ def test_log_score_exacto_y_con_piso() -> None:
 def test_bootstrap_de_mejora_constante_es_esa_constante() -> None:
     jugadores = np.array(["a", "a", "b", "c", "c", "c"])
     media, inferior, superior = va.diferencia_bootstrap(
-        jugadores, np.full(6, 0.3), np.random.default_rng(0)
+        jugadores, np.full(6, 0.3), np.random.default_rng(0), CONFIG
     )
     assert [media, inferior, superior] == pytest.approx([0.3, 0.3, 0.3])
 
@@ -54,7 +54,7 @@ def test_transiciones_de_prueba_quitan_salidas() -> None:
             "estado": ["S", "F", "S", "X"],
         }
     )
-    tabla = va.transiciones_prueba(prueba)
+    tabla = va.transiciones_prueba(prueba, CONFIG)
     # S→F (no disponible) y F→S (disponible); S→X se quita y X no tiene siguiente.
     assert tabla.select("estado", "siguiente", "y").rows() == [("S", "F", 0.0), ("F", "S", 1.0)]
 
@@ -84,6 +84,6 @@ def test_cadenas_completas_filtra_y_cuenta_semanas_cubiertas() -> None:
     )
     # a: empieza en la semana 1 y termina por fin de temporada; el F inicial no
     # cuenta (es el estado conocido), los dos R sí. b termina en X; c empieza en la 5.
-    assert va.cadenas_completas(prueba).select(
+    assert va.cadenas_completas(prueba, CONFIG).select(
         "cadena", "estado", "horizonte", "observadas"
     ).rows() == [("a", "F", 3, 2)]

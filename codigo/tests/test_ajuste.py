@@ -2,6 +2,7 @@
 
 import polars as pl
 
+from estocastico.config import CONFIG
 from estocastico.lesiones import ajuste
 
 
@@ -17,4 +18,4 @@ def test_lesiones_y_exposicion_por_jugador_a_mano() -> None:
     )
     # p1: desde S hay 4 transiciones (S→S, S→L, S→X, S→R) y 2 son lesión (L, R).
     # p2: su única S es el último paso, sin semana siguiente: no aporta exposición.
-    assert ajuste.lesiones_por_jugador(estados).rows() == [("p1", "WR", 2, 4)]
+    assert ajuste.lesiones_por_jugador(estados, CONFIG).rows() == [("p1", "WR", 2, 4)]

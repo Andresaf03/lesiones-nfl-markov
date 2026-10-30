@@ -3,7 +3,7 @@
 La póliza se compra antes de un partido, con el jugador en el estado i, y paga
 el salario de cada uno de los h partidos siguientes en que esté fuera (F) o en
 reserva por lesión (R). Las semanas en X no pagan: el seguro cubre lesión, no
-salida de la liga. Con P la matriz del jugador:
+salida del roster. Con P la matriz del jugador:
     disponibles  D_i = Σ_{k=1}^{h} Σ_{j∈{S,L}} (P^k)[i, j]
     cubiertas    C_i = Σ_{k=1}^{h} Σ_{j∈{F,R}} (P^k)[i, j]
     prima pura   π_i = (salario / partidos) · C_i
@@ -13,16 +13,14 @@ absorbe la diferencia. La incertidumbre sale de muestrear P_g ~ Dirichlet y
 λ_j ~ Gamma a la vez; la prima con recargo es el percentil
 config.percentil_recargo de esas muestras.
 
-Se queda en Markov porque, aunque H3 rechaza la falta de memoria, usar el
-riesgo por duración cambia las semanas esperadas de una racha en 5% o menos
-(semi_markov.parquet).
+Usamos Markov y no semi-Markov porque, aunque H3 rechaza la falta de memoria,
+el riesgo por duración apenas cambia las semanas esperadas (ver
+lesiones.hipotesis y semi_markov.parquet).
 
 Salidas en datos/procesados/:
     semanas_esperadas.parquet  grupo, estado_inicial, horizonte, media e IC90 de
-                               disponibles, cubiertas y fuera de la liga
+                               disponibles, cubiertas y fuera del roster
     primas.parquet             jugadores de ejemplo: salario, fragilidad, prima
-    semi_markov.parquet        estado, horizonte, semanas de racha con riesgo
-                               por duración y con riesgo constante
     analisis_cadena.parquet    primer paso, P(R) y matriz fundamental por grupo
                                (lesiones.absorcion)
 """
@@ -40,10 +38,8 @@ from estocastico.nucleo import Matriz, Vector, bayes
 
 log = logging.getLogger(__name__)
 
-HORIZONTES = (4, 8, 17)
-TEMPORADA = 17  # partidos de una temporada desde 2021
-DISPONIBLES, CUBIERTOS, FUERA = ("S", "L"), ("F", "R"), ("X",)
-LESION = ("L", "F", "R")
+TEMPORADA = 17  # partidos de una temporada regular desde 2021: el horizonte de la póliza
+HORIZONTES = (4, 8, TEMPORADA)  # un mes, media temporada y la temporada completa
 # Jugadores de ejemplo: con historial suficiente y contrato de estrella.
 EXPOSICION_MINIMA = 50
 SALARIO_ESTRELLA = 20.0  # millones de dólares por año (APY)
@@ -52,7 +48,7 @@ SALARIO_ESTRELLA = 20.0  # millones de dólares por año (APY)
 def con_fragilidad(P: np.ndarray, f: Vector, config: Config) -> np.ndarray:
     """Copia de P (n, m, m) con la fila S ajustada por la fragilidad f (n,)."""
     s = config.estados.indice("S")
-    lesion = list(config.estados.indices(LESION))
+    lesion = list(config.estados.indices(config.estados.lesion))
     ajustada = P.copy()
     ajustada[:, s, lesion] = P[:, s, lesion] * f[:, None]
     resto = ajustada[:, s].sum(axis=1) - ajustada[:, s, s]
@@ -63,29 +59,36 @@ def con_fragilidad(P: np.ndarray, f: Vector, config: Config) -> np.ndarray:
 
 
 def semanas(P: np.ndarray, inicio: int, horizonte: int, config: Config) -> dict[str, Vector]:
-    """Semanas esperadas disponibles, cubiertas y fuera de la liga para cada P (n, m, m)."""
+    """Semanas esperadas disponibles, cubiertas y fuera del roster para cada P (n, m, m).
+
+    Suma de ocupación: la distribución avanza un paso a la vez desde `inicio` y
+    se acumula lo que pasa en cada estado durante los `horizonte` pasos.
+    """
     distribucion = np.zeros(P.shape[:2])
     distribucion[:, inicio] = 1.0
     ocupacion = np.zeros(P.shape[:2])
     for _ in range(horizonte):
         distribucion = np.einsum("nm,nmk->nk", distribucion, P)
         ocupacion += distribucion
+    e = config.estados
     columnas = {
-        "disponibles": DISPONIBLES,
-        "cubiertas": CUBIERTOS,
-        "fuera": FUERA,
+        "disponibles": e.disponibles,
+        "cubiertas": e.cubiertos_por_seguro,
+        "fuera": e.absorbentes,
     }
     return {
-        nombre: ocupacion[:, list(config.estados.indices(estados))].sum(axis=1)
+        nombre: ocupacion[:, list(e.indices(estados))].sum(axis=1)
         for nombre, estados in columnas.items()
     }
 
 
-def resumen(valores: Vector, prefijo: str) -> dict[str, float]:
+def resumen(valores: Vector, prefijo: str, config: Config) -> dict[str, float]:
+    """Media e intervalo de las muestras posteriores de una cantidad."""
+    inferior, superior = np.quantile(valores, config.cuantiles_intervalo)
     return {
         f"{prefijo}_media": float(valores.mean()),
-        f"{prefijo}_inf90": float(np.quantile(valores, 0.05)),
-        f"{prefijo}_sup90": float(np.quantile(valores, 0.95)),
+        f"{prefijo}_inf90": float(inferior),
+        f"{prefijo}_sup90": float(superior),
     }
 
 
@@ -106,7 +109,7 @@ def tabla_semanas(
                 resultado = semanas(P, config.estados.indice(estado), h, config)
                 fila = {"grupo": grupo, "estado_inicial": estado, "horizonte": h}
                 for nombre, valores in resultado.items():
-                    fila |= resumen(valores, nombre)
+                    fila |= resumen(valores, nombre, config)
                 filas.append(fila)
     return pl.DataFrame(filas).with_columns(
         (pl.col("cubiertas_media") / pl.col("horizonte")).alias("tasa_prima")
@@ -171,57 +174,15 @@ def prima_jugador(
         "exposicion": jugador["exposicion"],
         "lesiones": jugador["lesiones"],
         "fragilidad": jugador["fragilidad"],
-        **resumen(resultado["cubiertas"], "cubiertas"),
+        **resumen(resultado["cubiertas"], "cubiertas", config),
         "prima_pura": float(primas.mean()),
         "prima_recargada": float(np.quantile(primas, config.percentil_recargo)),
         "tasa_prima": float(primas.mean() / float(jugador["salario"])),
     }
 
 
-def impacto_semi_markov(riesgo: pl.DataFrame) -> pl.DataFrame:
-    """Semanas esperadas en una racha recién iniciada: riesgo por duración contra constante.
-
-    Con riesgo por duración h_t, P(seguir en el estado tras t pasos) = Π_{u≤t} (1 − h_u);
-    con el riesgo constante q̂ de Markov es (1 − q̂)^t. El último renglón de la
-    tabla de riesgo vale para todas las duraciones mayores.
-    """
-    filas = []
-    for (estado,), tabla in riesgo.group_by("estado", maintain_order=True):
-        h = tabla.sort("t")["riesgo"].to_numpy()
-        q = float(tabla["riesgo_geometrico"][0])
-        for horizonte in HORIZONTES:
-            por_duracion = np.cumprod(1 - h[np.minimum(np.arange(horizonte), len(h) - 1)]).sum()
-            constante = ((1 - q) ** np.arange(1, horizonte + 1)).sum()
-            filas.append(
-                {
-                    "estado": estado,
-                    "horizonte": horizonte,
-                    "semanas_por_duracion": float(por_duracion),
-                    "semanas_markov": float(constante),
-                    "diferencia": float(constante / por_duracion - 1),
-                }
-            )
-    return pl.DataFrame(filas)
-
-
-def ejecutar(config: Config) -> None:
-    procesados = config.rutas.procesados
-    rng = np.random.default_rng(config.semilla)
-    alphas = ajuste.cargar_alphas(config)
-
-    semi = impacto_semi_markov(pl.read_parquet(procesados / "riesgo_permanencia.parquet"))
-    semi.write_parquet(procesados / "semi_markov.parquet")
-    peor = semi.sort(pl.col("diferencia").abs(), descending=True).row(0, named=True)
-    log.info(
-        "Markov contra riesgo por duración: la mayor diferencia en semanas de racha es %+.1f%% "
-        "(estado %s, horizonte %d)",
-        100 * peor["diferencia"],
-        peor["estado"],
-        peor["horizonte"],
-    )
-
-    tabla = tabla_semanas(alphas, rng, config)
-    tabla.write_parquet(procesados / "semanas_esperadas.parquet")
+def registrar_temporada(tabla: pl.DataFrame) -> None:
+    """Jugador típico de cada grupo, comprado sano, en una temporada completa."""
     temporada = tabla.filter(pl.col("estado_inicial") == "S", pl.col("horizonte") == TEMPORADA)
     for fila in temporada.sort("tasa_prima", descending=True).iter_rows(named=True):
         log.info(
@@ -236,32 +197,41 @@ def ejecutar(config: Config) -> None:
             100 * fila["tasa_prima"],
         )
 
+
+def primas_ejemplo(
+    alphas: dict[str, Matriz], rng: np.random.Generator, config: Config
+) -> pl.DataFrame:
+    """Prima de una temporada para los jugadores de ejemplo (elegir_ejemplos)."""
+    procesados = config.rutas.procesados
     fragilidad = pl.read_parquet(procesados / "m3_fragilidad.parquet")
     previas = {
         fila["grupo"]: fila
         for fila in pl.read_parquet(procesados / "m3_previas.parquet").iter_rows(named=True)
     }
     ejemplos = elegir_ejemplos(fragilidad, contratos_vigentes(config))
-    primas = pl.DataFrame(
+    return pl.DataFrame(
         [
             prima_jugador(jugador, alphas[jugador["grupo"]], previas[jugador["grupo"]], rng, config)
             for jugador in ejemplos.iter_rows(named=True)
         ]
     )
+
+
+def ejecutar(config: Config) -> None:
+    procesados = config.rutas.procesados
+    rng = np.random.default_rng(config.semilla)
+    alphas = ajuste.cargar_alphas(config)
+
+    tabla = tabla_semanas(alphas, rng, config)
+    tabla.write_parquet(procesados / "semanas_esperadas.parquet")
+    registrar_temporada(tabla)
+
+    primas = primas_ejemplo(alphas, rng, config)
     primas.write_parquet(procesados / "primas.parquet")
+    columnas = ["perfil", "nombre", "grupo", "salario", "fragilidad", "cubiertas_media"]
     with pl.Config(tbl_width_chars=200, tbl_cols=12, tbl_hide_dataframe_shape=True):
         log.info(
             "primas de una temporada (millones de dólares):\n%s",
-            primas.select(
-                "perfil",
-                "nombre",
-                "grupo",
-                "salario",
-                "fragilidad",
-                "cubiertas_media",
-                "prima_pura",
-                "prima_recargada",
-                "tasa_prima",
-            ),
+            primas.select(*columnas, "prima_pura", "prima_recargada", "tasa_prima"),
         )
     absorcion.ejecutar(config, TEMPORADA, rng)

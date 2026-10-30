@@ -1,8 +1,8 @@
 """Pruebas de lesiones.actuarial.
 
 El cálculo en lote de semanas esperadas debe coincidir con la función de
-`nucleo.markov`; el ajuste por fragilidad debe dejar matrices de transición
-válidas; y la comparación semi-Markov debe dar 0 cuando el riesgo es constante.
+`nucleo.markov`, y el ajuste por fragilidad debe dejar matrices de transición
+válidas.
 """
 
 import numpy as np
@@ -57,19 +57,6 @@ def test_rechaza_fragilidad_imposible() -> None:
     P[0, S] = [0.5, 0.2, 0.1, 0.1, 0.1]
     with pytest.raises(ValueError, match="por debajo de 0"):
         actuarial.con_fragilidad(P, np.array([3.0]), CONFIG)
-
-
-def test_riesgo_constante_no_cambia_las_semanas() -> None:
-    riesgo = pl.DataFrame(
-        {
-            "estado": ["R"] * 3,
-            "t": [1, 2, 3],
-            "riesgo": [0.2, 0.2, 0.2],
-            "riesgo_geometrico": [0.2, 0.2, 0.2],
-        }
-    )
-    tabla = actuarial.impacto_semi_markov(riesgo)
-    np.testing.assert_allclose(tabla["diferencia"].to_numpy(), 0.0, atol=1e-12)
 
 
 def test_ejemplos_no_repiten_jugador() -> None:
