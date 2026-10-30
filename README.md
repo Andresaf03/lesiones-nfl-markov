@@ -37,9 +37,9 @@ stateDiagram-v2
 flowchart LR
     A[descargar<br/>nflreadpy] --> B[estados<br/>jugador-semana]
     B --> C[ajustar<br/>M1 M2 M3]
-    C --> D[hipotesis<br/>H1 a H5]
+    C --> D[hipotesis<br/>H1 a H4]
     C --> E[actuarial<br/>semanas y prima]
-    C --> F[validar<br/>2024 y 2025]
+    C --> F[validar<br/>H5 en 2024 y 2025]
     D --> G[figuras y tablas]
     E --> G
     F --> G
@@ -61,7 +61,7 @@ make instalar
 make todo
 ```
 
-`make ayuda` lista los objetivos sueltos (`pruebas`, `datos`, `estados`, `modelos`, `figuras`, `documento`, `presentacion`, `limpiar`). `make pruebas` corre `codigo/tests/`, que comprueba `nucleo/` contra ejercicios del cuaderno del curso con respuesta exacta. Cada etapa también corre sola:
+`make ayuda` lista los objetivos sueltos (`pruebas`, `datos`, `estados`, `modelos`, `figuras`, `documento`, `presentacion`, `limpiar`). `make pruebas` corre `codigo/tests/`. Las pruebas comprueban `nucleo/` contra ejercicios del cuaderno del curso con respuesta exacta y contra simulaciones, y las de `lesiones/` revisan el ajuste, la prima, la validación y las tablas en casos que se pueden calcular a mano. Cada etapa también corre sola:
 
 ```bash
 uv run --project codigo python -m estocastico ajustar
@@ -77,7 +77,7 @@ uv run --project codigo python -m estocastico ajustar
 │   └── estados.md            regla de estados y su evidencia
 ├── codigo/                   proyecto uv (Python 3.12)
 │   ├── scripts/              análisis sueltos (EDA de estados)
-│   ├── tests/                pruebas de nucleo/ con ejercicios del cuaderno
+│   ├── tests/                pruebas de nucleo/ y lesiones/
 │   └── src/estocastico/
 │       ├── __main__.py       CLI por etapas
 │       ├── config.py         rutas, temporadas, estados, semilla
@@ -101,4 +101,4 @@ uv run --project codigo python -m estocastico ajustar
 
 ## Estado
 
-Andamiaje listo (F0). Los módulos son *stubs*: cada etapa avisa en qué fase se implementa. El avance se marca etapa por etapa en [`PLAN.md`](PLAN.md).
+Las etapas de código, el documento y la presentación están completos. Falta el ensayo cronometrado de la plática. El avance se marca etapa por etapa en [`PLAN.md`](PLAN.md).

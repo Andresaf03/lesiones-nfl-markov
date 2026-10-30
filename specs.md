@@ -20,7 +20,7 @@ Cada etapa se revisa contra estas seis preguntas antes de su commit (ver el cicl
 | # | Entregable | Dónde vive | Formato |
 |---|---|---|---|
 | 1 | Código | `codigo/` | Python 3.12 + uv; corre de cero con `make todo` |
-| 2 | Texto | `documento/` | LaTeX (pdflatex + biber), PDF en `documento/build/main.pdf` |
+| 2 | Texto | `documento/` | LaTeX (LuaLaTeX + biber), PDF en `documento/build/main.pdf` |
 | 3 | Presentación | `presentacion/` | Beamer, 20 minutos, guion en `presentacion/guion.md` |
 
 ### 1.1 Código
@@ -99,8 +99,8 @@ Extensión objetivo: de 10 a 15 páginas más apéndice con derivaciones.
 | Id | Hipótesis | Prueba |
 |---|---|---|
 | H1 | La disponibilidad es Markov de orden 1 | Razón de verosimilitud orden 1 contra orden 2 (Anderson y Goodman, 1957) |
-| H2 | La cadena es homogénea en el tiempo | Primera contra segunda mitad de temporada, ji cuadrada por fila |
-| H3 | Los tiempos de permanencia no tienen memoria | Bondad de ajuste geométrica de las permanencias en S y en F |
+| H2 | La cadena es homogénea en el tiempo | Primera contra segunda mitad de temporada, razón de verosimilitud por fila |
+| H3 | Los tiempos de permanencia no tienen memoria | Riesgo de salida por duración contra riesgo constante en S, L, F y R, con censura |
 | H4 | Existe propensión individual a lesionarse | Sobredispersión de lesiones por jugador; Poisson contra binomial negativa |
 | H5 | El modelo propuesto predice mejor que el porcentaje de juegos jugados | *Log score* de transiciones y MAE de semanas perdidas en 2024 y 2025 |
 
@@ -138,12 +138,12 @@ Todos los posteriores son conjugados, así que no hace falta MCMC ni Stan.
 
 ## 7. Criterios de aceptación
 
-- [ ] `make todo` corre de cero sin intervención y sin errores.
-- [ ] Cada hipótesis H1 a H5 tiene estadístico, valor p o intervalo y una frase de interpretación.
-- [ ] Toda cifra del documento y de las láminas viene de `resultados/`.
-- [ ] El documento tiene las seis secciones pedidas, en ese orden.
+- [x] `make todo` corre de cero sin intervención y sin errores. Se verificó en E6.2 con los datos crudos ya descargados, y las figuras, tablas y macros de `resultados/` salieron idénticas byte a byte.
+- [x] Cada hipótesis H1 a H5 tiene estadístico, valor p o intervalo y una frase de interpretación.
+- [x] Toda cifra del documento y de las láminas viene de `resultados/`. Solo quedan a mano definiciones, como el orden de la cadena, los años de la muestra o el nivel del 90%.
+- [x] El documento tiene las seis secciones pedidas, en ese orden.
 - [ ] La presentación dura entre 18 y 20 minutos en ensayo.
-- [ ] Las limitaciones están escritas sin maquillaje (datos de reportes, no diagnósticos médicos).
+- [x] Las limitaciones están escritas sin maquillaje (datos de reportes, no diagnósticos médicos).
 
 ## 8. No objetivos
 
@@ -156,7 +156,7 @@ Todos los posteriores son conjugados, así que no hace falta MCMC ni Stan.
 ## 9. Restricciones técnicas
 
 - Python 3.12, uv, Polars, Parquet, NumPy y SciPy, Matplotlib. Sin pandas salvo que una librería lo exija.
-- LaTeX con TinyTeX: pdflatex, biber y Beamer con tema incluido (metropolis no está instalado).
+- LaTeX con TinyTeX: LuaLaTeX, biber y Beamer con tema incluido (metropolis no está instalado).
 - Mac con 8 GB de RAM: todo cabe en memoria con holgura.
 
 ## 10. Decisiones abiertas
@@ -165,6 +165,6 @@ Todos los posteriores son conjugados, así que no hace falta MCMC ni Stan.
 |---|---|
 | Fecha exacta de entrega | Al confirmarla con el profesor |
 | ~~Códigos de roster que cuentan como R~~ | Cerrada en E1.2: `docs/estados.md` |
-| Cómo fijar κ: Bayes empírico o elicitado | F2 |
+| ~~Cómo fijar κ: Bayes empírico o elicitado~~ | Cerrada en E2.2: Bayes empírico, con un κ por fila de origen |
 | ~~Horizonte de la prima~~ | Cerrada en E3.2: una temporada de 17 partidos, comprada sano antes de la semana 1. Por contrato queda como extensión 3 |
 | ~~Jugadores de ejemplo para la presentación~~ | Cerrada en E3.2: regla fija en `actuarial.elegir_ejemplos` (estrella más frágil, estrella más durable, QB y RB mejor pagados) |
