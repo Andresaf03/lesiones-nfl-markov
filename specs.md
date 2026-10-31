@@ -132,7 +132,7 @@ Todos los posteriores son conjugados, así que no hace falta MCMC ni Stan.
 **Extensiones (solo si sobra tiempo):**
 
 1. Semi-Markov: permanencias con distribución discreta no geométrica (si H3 se rechaza).
-2. Covariables simples por fila: edad o semana de temporada.
+2. Covariables simples por fila: edad o semana de temporada. Se hace como v2 con edad y rol (sección 11).
 3. Prima por la duración del contrato (varias temporadas, con descuento).
 4. Comparación con un modelo de supervivencia (Kaplan-Meier al tiempo de primera lesión).
 
@@ -164,7 +164,38 @@ Todos los posteriores son conjugados, así que no hace falta MCMC ni Stan.
 | Decisión | Cuándo se cierra |
 |---|---|
 | Fecha exacta de entrega | Al confirmarla con el profesor |
+| Se entrega v1.0 o v2 | En E7.7 (4 nov), con el criterio de la sección 11 |
 | ~~Códigos de roster que cuentan como R~~ | Cerrada en E1.2: `docs/estados.md` |
 | ~~Cómo fijar κ: Bayes empírico o elicitado~~ | Cerrada en E2.2: Bayes empírico, con un κ por fila de origen |
 | ~~Horizonte de la prima~~ | Cerrada en E3.2: una temporada de 17 partidos, comprada sano antes de la semana 1. Por contrato queda como extensión 3 |
 | ~~Jugadores de ejemplo para la presentación~~ | Cerrada en E3.2: regla fija en `actuarial.elegir_ejemplos` (estrella más frágil, estrella más durable, QB y RB mejor pagados) |
+
+## 11. Versión 2: propensión con edad y rol
+
+La v1 está congelada en el release [`v1.0`](https://github.com/Andresaf03/lesiones-nfl/releases/tag/v1.0), con los dos PDF adjuntos. La v2 se trabaja en la rama `v2` y atiende una limitación de la v1: la fragilidad M3 mide la exposición en semanas, así que mezcla lo físico con el rol del jugador, y no considera la edad.
+
+**Pregunta:** ¿la propensión individual a lesionarse persiste después de controlar la edad y el rol, o la etiqueta *injury prone* era en parte edad y carga de juego?
+
+**Modelo M3x.** Por jugador $i$ y temporada $s$ de entrenamiento:
+
+$$n_{is} \sim \text{Poisson}(u_i\, e_{is}\, \mu_{is}), \qquad \log \mu_{is} = \beta_g + \beta_{\text{edad}}(\text{edad}_{is} - 26) + \beta_{\text{rol}}\, \text{rol}_{i,s-1} + \beta_{\text{nov}}\, \text{novato}_{is}, \qquad u_i \sim \text{Gamma}(a_g, a_g).$$
+
+- La exposición $e_{is}$ sigue en semanas sano, así que la cadena y la prima no cambian de estructura.
+- Las pendientes son comunes a las posiciones; la constante $\beta_g$ y la dispersión $a_g$ van por grupo. Se estiman por máxima verosimilitud de la marginal, que es cerrada (Bayes empírico, como κ).
+- La posterior de cada jugador es conjugada, $\text{Gamma}(a_g + N_i, a_g + M_i)$, con $N_i$ lesiones y $M_i = \sum_s e_{is}\mu_{is}$ lesiones esperadas. Su media es la razón observado/esperado con credibilidad $Z = M_i/(M_i + a_g)$.
+- Con las pendientes en cero es exactamente M3.
+
+**Covariables** (definición y cobertura en `docs/covariables.md`): edad al 1 de septiembre de la temporada; rol como el promedio del % de snaps de la temporada anterior (`st_pct` para ST, el mayor entre ofensiva y defensiva para los demás); novato si no estuvo en ningún roster la temporada anterior. Datos de `nflreadpy.load_players` y `load_snap_counts`.
+
+**H6:** la propensión persiste después de controlar edad y rol. Se reporta la razón de verosimilitud de las pendientes (χ²₃), la de $a_g \to \infty$ por grupo (mezcla ½χ²₀ + ½χ²₁) y, como tamaño del efecto, la fracción de la varianza de la fragilidad que explican edad y rol, $1 - CV^2_{v2}/CV^2_{v1}$.
+
+**Validación.** M2+M3x entra a H5 junto a los otros modelos, sin fuga: en 2024 y 2025 la edad es la de esa temporada y el rol es el de la última temporada de entrenamiento del jugador.
+
+**Criterio de entrega (E7.7, 4 de noviembre).** La v2 sustituye a la v1 en la entrega solo si:
+
+- [ ] E7.1 a E7.6 tienen commit y todas las pruebas pasan.
+- [ ] Las cifras de la v1 (M1, M2, M3, H1 a H5 y primas) salen idénticas: `git diff v1.0 -- resultados/` solo muestra lo nuevo.
+- [ ] Documento y láminas compilan sin cajas desbordadas ni referencias indefinidas.
+- [ ] El guion sigue cabiendo en 20 minutos.
+
+Si algo falla, se entrega `v1.0` y la rama `v2` queda para después. Un resultado nulo (edad y rol no explican nada) no es motivo para descartarla: también es un hallazgo.

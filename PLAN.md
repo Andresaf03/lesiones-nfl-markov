@@ -1,6 +1,6 @@
 # Plan de trabajo
 
-Este archivo manda: se sigue en orden, una etapa a la vez, y cada etapa termina en un commit. Calendario de unas dos semanas a partir del 28 de octubre de 2026; del 5 al 6 de noviembre hay colchón por el hackathon ISAC. Si algo se atrasa se recorta de las extensiones de `specs.md`, nunca del MVP.
+Este archivo manda: se sigue en orden, una etapa a la vez, y cada etapa termina en un commit. Calendario de unas dos semanas a partir del 28 de octubre de 2026; del 5 al 6 de noviembre hay colchón por el hackathon ISAC. Si algo se atrasa se recorta de las extensiones de `specs.md`, nunca del MVP. La v1 está congelada en el release `v1.0`; la v2 (F7) se trabaja en la rama `v2`.
 
 ## Cómo trabajamos
 
@@ -225,3 +225,16 @@ Hackathon ISAC. No se planea nada del proyecto.
       - En `test_poisson.py` se agregó el valor p de Self-Liang con estadístico 0.
       - Se comprobó que las pruebas atrapan errores reales: quitar la regla del traspaso, la de las subidas o la prioridad de la designación hace fallar cada caso.
     - Falta el ensayo cronometrado de Andrés y ajustar los tiempos de `guion.md` si hace falta.
+
+## F7 · v2: propensión con edad y rol (31 oct a 4 nov)
+
+La v1 quedó congelada en el release `v1.0` (commit `0bcee5f`). Esta fase trabaja en la rama `v2`. El alcance y el criterio de entrega están en `specs.md`, sección 11. E6.2 (ensayo) se hace después de E7.7, con la versión que se entregue. Mismo ciclo por etapa; además, en cada una las cifras de la v1 deben salir idénticas.
+
+- [x] **E7.0** Release v1.0, rama `v2`, alcance en specs y esta fase · `docs(plan): v2 scope and staged plan`
+- [ ] **E7.1** Covariables por jugador-temporada: edad al 1 de septiembre, rol de la temporada anterior (% de snaps) y novato. Descarga de `snap_counts` y `players`, etapa de CLI `covariables` y `docs/covariables.md` con definición, cobertura y forma de la edad · `feat(covariables): age and prior-season role per player-season`
+- [ ] **E7.2** `nucleo/regresion.py`: Gamma-Poisson con covariables y fragilidad por unidad (marginal cerrada, máxima verosimilitud, IC de Wald, posterior conjugada), con pruebas: contiene a M3, recupera parámetros simulados y la posterior es la fórmula de credibilidad · `feat(regresion): gamma-poisson frailty with covariates`
+- [ ] **E7.3** Ajuste de M3x y H6 (pendientes, propensión que persiste y varianza explicada) · `feat(fragilidad): frailty adjusted for age and role`
+- [ ] **E7.4** M2+M3x en H5 sin fuga y primas de ejemplo con M3x · `feat(validacion): compare covariate frailty out of sample`
+- [ ] **E7.5** Tabla de coeficientes, columnas nuevas en propensión, validación y primas, macros y figura de efectos · `feat(figuras): covariate effects table and figure`
+- [ ] **E7.6** Documento (H6, fuentes, modelo, resultados, conclusiones, apéndice), lámina nueva, guion, README y artifact · `docs(v2): age and role extension`
+- [ ] **E7.7** `/code-review` profundo con revisor, `make limpiar && make todo` y decisión de entrega con el criterio de specs. Si entra: merge a `main`, `make entregables` y release `v2.0`

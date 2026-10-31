@@ -282,6 +282,13 @@ genéricas. Para otro problema se reemplaza `lesiones/` y lo demás se queda igu
 La extensión natural es un semi-Markov para la reserva, que cabe en una cadena de Markov partiendo
 R en estados por duración.
 
+## Versiones
+
+| Versión | Qué tiene | Dónde |
+|---|---|---|
+| v1.0 | M0 a M3, H1 a H5, prima y validación; documento y láminas completos | release [`v1.0`](https://github.com/Andresaf03/lesiones-nfl/releases/tag/v1.0), con los PDF adjuntos |
+| v2 (en curso) | M3x: fragilidad ajustada por edad y rol, y H6, ¿la propensión persiste? | rama `v2`; alcance en [`specs.md`](specs.md), sección 11 |
+
 ## Entregables
 
 | Entregable | Archivo |
