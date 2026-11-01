@@ -8,6 +8,8 @@ Figuras en resultados/figuras/ (y en PNG en resultados/figuras/png/ para el READ
     prima_posicion.pdf      prima pura como % del salario por posición (E3.2)
     primas_ejemplo.pdf      prima de los jugadores de ejemplo, IC90 y recargo
     calibracion.pdf         predicho contra observado por decil, M0 y M2+M3 (H5)
+    covariables.pdf         v2: multiplicador del riesgo semanal de M3x por edad y por
+                            rol previo, con IC90
 Las tablas y cifras salen de `lesiones.tablas`.
 
 Estilo (guía de visualización, modo claro para impresión): azul para la serie
@@ -28,7 +30,7 @@ from matplotlib.figure import Figure
 from matplotlib.ticker import PercentFormatter
 
 from estocastico.config import Config
-from estocastico.lesiones import actuarial, ajuste, cifras, tablas
+from estocastico.lesiones import actuarial, ajuste, cifras, m3x, tablas
 from estocastico.lesiones.tablas import leer
 
 log = logging.getLogger(__name__)
@@ -48,6 +50,7 @@ RAMPA_AZUL = (
 )
 ANCHO = 6.0
 DPI_PNG = 200
+EDADES = (22, 36)  # figura de M3x: donde está casi toda la muestra
 NOMBRES = {
     "S": "S disponible",
     "L": "L limitado",
@@ -292,6 +295,42 @@ def figura_calibracion(calibracion: pl.DataFrame, config: Config) -> None:
     guardar(fig, "calibracion", config)
 
 
+def figura_covariables(coeficientes: pl.DataFrame, config: Config) -> None:
+    """e^{β·Δ} contra la referencia de M3x (26 años, sin rol previo), con su IC90 de Wald."""
+    fig, (ax_edad, ax_rol) = plt.subplots(1, 2, figsize=(ANCHO, 2.4), sharey=True)
+    paneles = (
+        (ax_edad, "edad", np.linspace(*EDADES, 100), m3x.EDAD_CENTRO, "edad al 1 de septiembre"),
+        (
+            ax_rol,
+            "rol_previo",
+            np.linspace(0, 1, 100),
+            0.0,
+            "fracción de snaps, temporada anterior",
+        ),
+    )
+    titulos = ("Edad, relativo a 26 años", "Rol previo, relativo a no haber jugado")
+    for (ax, parametro, x, referencia, etiqueta), titulo in zip(paneles, titulos, strict=True):
+        efecto, inferior, superior = cifras.efecto(coeficientes, parametro)
+        delta = x - referencia
+        ax.fill_between(x, inferior**delta, superior**delta, color=AZUL, alpha=0.18, linewidth=0)
+        ax.plot(x, efecto**delta, color=AZUL)
+        ax.axhline(1, color=EJE, linewidth=1, linestyle="--")
+        ax.annotate(
+            f"×{efecto ** delta[-1]:.2f}",
+            (x[-1], efecto ** delta[-1]),
+            xytext=(-4, 6),
+            textcoords="offset points",
+            ha="right",
+            color=TINTA_2,
+            fontsize=8,
+        )
+        ax.set_title(titulo, loc="left")
+        ax.set_xlabel(etiqueta)
+    porcentaje(ax_rol)
+    ax_edad.set_ylabel("riesgo semanal relativo")
+    guardar(fig, "covariables", config)
+
+
 def ejecutar(config: Config) -> None:
     estilo()
     riesgo_semanal = tablas.riesgo_semanal_por_grupo(ajuste.cargar_alphas(config), config)
@@ -302,5 +341,6 @@ def ejecutar(config: Config) -> None:
     figura_prima_posicion(leer("semanas_esperadas", config), config)
     figura_primas_ejemplo(leer("primas", config), config)
     figura_calibracion(leer("calibracion", config), config)
+    figura_covariables(leer("m3x_coeficientes", config), config)
     tablas.ejecutar(config, riesgo_semanal)
     cifras.ejecutar(config, riesgo_semanal)

@@ -237,6 +237,95 @@ def ejemplos(primas: pl.DataFrame) -> dict[str, str]:
     return valores
 
 
+def efecto(coeficientes: pl.DataFrame, parametro: str) -> tuple[float, float, float]:
+    """e^β de una pendiente de M3x y su IC90."""
+    fila = coeficientes.filter(pl.col("parametro") == parametro)
+    return fila.select("exp_beta", "exp_inf90", "exp_sup90").row(0)
+
+
+def m3x_efectos(coeficientes: pl.DataFrame) -> dict[str, str]:
+    """v2: e^β de edad, rol previo y novato con su IC90 (3 decimales, como la tabla)."""
+    edad, edad_inf, edad_sup = efecto(coeficientes, "edad")
+    rol, rol_inf, rol_sup = efecto(coeficientes, "rol_previo")
+    novato, novato_inf, novato_sup = efecto(coeficientes, "novato")
+    return {
+        "EdadEfecto": num(edad, 3),
+        "EdadEfectoInf": num(edad_inf, 3),
+        "EdadEfectoSup": num(edad_sup, 3),
+        "EdadPorAnio": pct(edad - 1),
+        "EdadDiezAnios": pct(edad**10 - 1, 0),
+        "RolEfecto": num(rol, 3),
+        "RolEfectoInf": num(rol_inf, 3),
+        "RolEfectoSup": num(rol_sup, 3),
+        "RolPct": pct(rol - 1, 0),
+        "NovatoEfecto": num(novato, 3),
+        "NovatoEfectoInf": num(novato_inf, 3),
+        "NovatoEfectoSup": num(novato_sup, 3),
+    }
+
+
+def m3x_hipotesis(previas: pl.DataFrame, hipotesis: pl.DataFrame) -> dict[str, str]:
+    """v2: H6, la prueba de las pendientes, la varianza explicada y la que persiste."""
+    h6 = hipotesis.filter(pl.col("hipotesis") == "H6")
+    pendientes = h6.filter(pl.col("detalle").str.starts_with("pendientes")).row(0, named=True)
+    por_grupo = h6.filter(pl.col("detalle").str.starts_with("fragilidad"))
+    menor_cv = previas.sort("cv").row(0, named=True)
+    mayor_cv = previas.sort("cv").row(-1, named=True)
+    # Sin decimales, como en m3x_propension.tex.
+    menor_ve = previas.sort("varianza_explicada").row(0, named=True)
+    mayor_ve = previas.sort("varianza_explicada").row(-1, named=True)
+    return {
+        "HSeisEstadistico": num(pendientes["estadistico"], 0),
+        "HSeisGl": str(pendientes["gl"]),
+        "HSeisValorP": valor_p(pendientes["valor_p"]),
+        "VarianzaExplicada": pct(pendientes["efecto"], 0),
+        "VarianzaExplicadaMin": pct(menor_ve["varianza_explicada"], 0),
+        "VarianzaExplicadaMinGrupo": menor_ve["grupo"],
+        "VarianzaExplicadaMax": pct(mayor_ve["varianza_explicada"], 0),
+        "VarianzaExplicadaMaxGrupo": mayor_ve["grupo"],
+        "HSeisRechazos": str(por_grupo["rechaza"].sum()),
+        "HSeisGrupos": str(por_grupo.height),
+        "HSeisPMax": valor_p(por_grupo["valor_p"].max()),
+        "CVxMin": num(menor_cv["cv"]),
+        "CVxMinGrupo": menor_cv["grupo"],
+        "CVxMax": num(mayor_cv["cv"]),
+        "CVxMaxGrupo": mayor_cv["grupo"],
+    }
+
+
+def m3x_validacion(validacion: pl.DataFrame, h5: pl.DataFrame) -> dict[str, str]:
+    """v2: métricas de M2+M3x y su mejora sobre M2+M3 con IC90 bootstrap."""
+    mae = h5.filter(pl.col("metrica") == "MAE de temporada, M2+M3 − M2+M3x").row(0, named=True)
+    log_score = h5.filter(pl.col("metrica") == "log score semanal, M2+M3x − M2+M3").row(
+        0, named=True
+    )
+    return {
+        "LogScoreMtresx": num(de_modelo(validacion, "M2+M3x", "log_score"), 3),
+        "BrierMtresx": num(de_modelo(validacion, "M2+M3x", "brier"), 3),
+        "MaeMtresx": num(de_modelo(validacion, "M2+M3x", "mae_temporada")),
+        "MejoraMtresxMae": num(mae["diferencia"], 3),
+        "MejoraMtresxMaeInf": num(mae["inf90"], 3),
+        "MejoraMtresxMaeSup": num(mae["sup90"], 3),
+        "MejoraMtresxLog": num(log_score["diferencia"], 4),
+        "MejoraMtresxLogInf": num(log_score["inf90"], 4),
+        "MejoraMtresxLogSup": num(log_score["sup90"], 4),
+    }
+
+
+def m3x_ejemplos(primas: pl.DataFrame) -> dict[str, str]:
+    """v2: propensión, riesgo de edad y rol, fragilidad y prima de cada ejemplo con M3x."""
+    valores: dict[str, str] = {}
+    for fila in primas.iter_rows(named=True):
+        prefijo = PERFILES[fila["perfil"]]
+        valores |= {
+            f"{prefijo}PropensionMtresx": num(fila["propension_m3x"]),
+            f"{prefijo}RiesgoMtresx": num(fila["riesgo_m3x"]),
+            f"{prefijo}FragilidadMtresx": num(fila["fragilidad_m3x"]),
+            f"{prefijo}TasaMtresx": pct(fila["tasa_prima_m3x"]),
+        }
+    return valores
+
+
 def parametros(config: Config) -> dict[str, str]:
     """Horizonte y percentil del recargo del seguro que menciona el texto."""
     return {
@@ -271,5 +360,10 @@ def ejecutar(config: Config, riesgo: pl.DataFrame) -> None:
         **validacion(datos["validacion"], leer("calibracion", config)),
         **ejemplos(leer("primas", config)),
         **parametros(config),
+        # v2 al final, para que las líneas de la v1 en cifras.tex no se muevan.
+        **m3x_efectos(leer("m3x_coeficientes", config)),
+        **m3x_hipotesis(leer("m3x_previas", config), leer("hipotesis", config)),
+        **m3x_validacion(datos["validacion"], datos["h5"]),
+        **m3x_ejemplos(leer("primas", config)),
     }
     escribir("cifras.tex", a_latex(valores), config)
