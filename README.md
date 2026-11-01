@@ -320,10 +320,12 @@ R en estados por duración.
 
 ## Versiones
 
+Las dos versiones se conservan. Los PDF de `entregables/` son los de la versión de cada rama.
+
 | Versión | Qué tiene | Dónde |
 |---|---|---|
-| v1.0 | M0 a M3, H1 a H5, prima y validación; documento y láminas completos | release [`v1.0`](https://github.com/Andresaf03/lesiones-nfl/releases/tag/v1.0), con los PDF adjuntos |
-| v2 | M3x: fragilidad ajustada por edad y rol, y H6, ¿la propensión persiste? Documento y láminas al día | rama `v2`; alcance en [`specs.md`](specs.md), sección 11; se decide si sustituye a v1.0 el 4 de noviembre |
+| v1.0 | M0 a M3, H1 a H5, prima y validación; documento y láminas completos | rama `v1` y release [`v1.0`](https://github.com/Andresaf03/lesiones-nfl/releases/tag/v1.0), con los PDF adjuntos |
+| v2.0 | Lo de la v1.0 más M3x (fragilidad ajustada por edad y rol) y H6, ¿la propensión persiste?; documento de 15 páginas más apéndice y 16 láminas | rama `v2` y release [`v2.0`](https://github.com/Andresaf03/lesiones-nfl/releases/tag/v2.0), con los PDF adjuntos; alcance en [`specs.md`](specs.md), sección 11 |
 
 ## Entregables
 

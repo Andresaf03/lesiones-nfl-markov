@@ -59,3 +59,52 @@ con $N_i = \sum_s n_{is}$ y $M_i = \sum_s e_{is}\mu_{is}$. Como función de $u_i
 \]
 cuyo logaritmo, sumado sobre jugadores, es la función que maximizamos en $\beta$ y $a_g$ \parencite{hausman1984}. La media posterior es $(a + N_i)/(a + M_i) = Z\, N_i/M_i + (1 - Z)$ con $Z = M_i/(M_i + a)$. Con una sola temporada y sin pendientes, $\mu$ es constante y la marginal es la binomial negativa de la sección anterior con $b = a/\mu$, así que M3x contiene a M3. Cuando $a \to \infty$ la fragilidad desaparece y la marginal tiende a la de Poisson, que es la hipótesis nula de H6 en cada posición; como está en la frontera del espacio de parámetros, su valor p usa la mezcla de \textcite{self1987}.
 
+\section{Tablas complementarias}\label{sec:complementarias}
+
+Estas tablas y la figura respaldan cifras que el texto ya cita; están aquí para no interrumpir la lectura.
+
+\begin{table}[ht]
+  \centering
+  \caption{Filas por estado y temporada en la tabla de cadenas.}
+  \label{tab:estados_temporada}
+  \tabla{estados_temporada}
+\end{table}
+
+\begin{table}[ht]
+  \centering
+  \caption{Medidas de absorción por posición: semanas esperadas para volver a $\estS$ (primer paso, entre quienes siguen en el roster), probabilidad de volver desde $\estR$ y de llegar a $\estR$ en una temporada, y semanas de partido esperadas en el roster (matriz fundamental). Los intervalos al 90\% vienen del posterior de M2.}
+  \label{tab:analisis_cadena}
+  \small
+  \tabla{analisis_cadena}
+\end{table}
+
+\begin{table}[ht]
+  \centering
+  \caption{Prima de una temporada para cuatro jugadores de ejemplo. Salario y primas en millones de dólares; las semanas son las cubiertas esperadas. La fragilidad es la tasa posterior del jugador relativa a su posición; la prima con recargo es el percentil \cifraPercentilRecargo{} de su distribución posterior.}
+  \label{tab:primas}
+  \footnotesize
+  \tabla{primas}
+\end{table}
+
+\begin{figure}[ht]
+  \centering
+  \includegraphics[width=\linewidth]{primas_ejemplo}
+  \caption{Prima de una temporada como porcentaje del salario para los jugadores de ejemplo: media e intervalo al 90\% (azul) y prima con recargo (naranja).}
+  \label{fig:primas_ejemplo}
+\end{figure}
+
+\begin{table}[ht]
+  \centering
+  \caption{Efectos de M3x: factor que multiplica el riesgo semanal de lesión con cada cambio indicado e intervalo de Wald al 90\%. La referencia es un jugador de \cifraEdadCentro{} años, sin rol previo y que no es novato.}
+  \label{tab:m3x_coeficientes}
+  \small
+  \tabla{m3x_coeficientes}
+\end{table}
+
+\begin{table}[ht]
+  \centering
+  \caption{Fragilidad y prima de una temporada de los jugadores de ejemplo con M3 y con M3x. En M3x la fragilidad es la propensión del jugador por su riesgo de edad y rol relativo a su posición, con la edad de 2024 y el rol de 2023.}
+  \label{tab:m3x_primas}
+  \small
+  \tabla{m3x_primas}
+\end{table}

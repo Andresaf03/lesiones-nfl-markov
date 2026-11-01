@@ -12,7 +12,7 @@ Sea $X_n$ el estado de un jugador en su $n$-ésima semana de partido. Estimamos 
 
 \begin{figure}[ht]
   \centering
-  \includegraphics[width=0.62\linewidth]{matriz_liga}
+  \includegraphics[width=0.52\linewidth]{matriz_liga}
   \caption{Matriz de transición estimada de la liga (M1). Cada fila suma 100\%.}
   \label{fig:matriz}
 \end{figure}
@@ -34,7 +34,7 @@ Usamos un $\kappa$ distinto para cada fila porque los datos lo piden. En la fila
 
 \begin{figure}[ht]
   \centering
-  \includegraphics[width=\linewidth]{riesgo_semanal}
+  \includegraphics[width=0.82\linewidth]{riesgo_semanal}
   \caption{Probabilidad de pasar de $\estS$ a $\estL$, $\estF$ o $\estR$ en una semana, por posición (M2). El intervalo al 90\% es exacto: por la propiedad de agregación de la Dirichlet, la suma de esas tres probabilidades sigue una distribución Beta.}
   \label{fig:riesgo_semanal}
 \end{figure}
@@ -52,7 +52,7 @@ La \cref{fig:credibilidad} muestra por qué esto importa. Con pocas semanas obse
 
 \begin{figure}[ht]
   \centering
-  \includegraphics[width=\linewidth]{credibilidad}
+  \includegraphics[width=0.82\linewidth]{credibilidad}
   \caption{Tasa cruda de lesión (naranja) y fragilidad posterior de M3 (azul), ambas relativas a la tasa de la posición, contra las semanas sano observadas. Cada punto es un jugador; los valores mayores a 4 se dibujan en 4.}
   \label{fig:credibilidad}
 \end{figure}
@@ -65,7 +65,7 @@ La \cref{tab:hipotesis_markov} reúne las pruebas sobre la estructura de la cade
   \centering
   \caption{Pruebas sobre la estructura de Markov (H1 a H3). El efecto de H1 y H2 es la log-verosimilitud ganada por transición; el de H3, el mayor cambio relativo en las semanas esperadas de una racha al usar el riesgo por duración en lugar del constante.}
   \label{tab:hipotesis_markov}
-  \small
+  \footnotesize
   \tabla{hipotesis_markov}
 \end{table}
 
@@ -73,7 +73,7 @@ H3 es la prueba más informativa porque cada estado se comporta distinto (\cref{
 
 \begin{figure}[ht]
   \centering
-  \includegraphics[width=\linewidth]{riesgo_permanencia}
+  \includegraphics[width=0.82\linewidth]{riesgo_permanencia}
   \caption{Riesgo de salir de cada estado según las semanas que lleva en él (azul) contra el riesgo constante ajustado a las mismas rachas, que es lo que supone una cadena de Markov (naranja). El último punto agrupa ocho semanas o más.}
   \label{fig:riesgo_permanencia}
 \end{figure}
@@ -90,7 +90,7 @@ La \cref{tab:propension} muestra que H4 se rechaza en las nueve posiciones. El �
 
 \subsection{Semanas esperadas y prima del seguro}
 
-Con la matriz de cada jugador calculamos las semanas esperadas disponibles y las semanas cubiertas por el seguro, es decir, las que pasa en $\estF$ o en $\estR$, sumando las probabilidades de ocupación de esos estados en los $h$ partidos siguientes. La prima pura es el salario por partido multiplicado por las semanas cubiertas esperadas, y la prima con recargo es el percentil \cifraPercentilRecargo{} de su distribución posterior, que obtenemos muestreando a la vez la matriz de la posición y la fragilidad del jugador. La \cref{tab:primas_posicion} da el resultado para un jugador típico de cada posición que compra la póliza sano antes de la semana 1. La prima va de \cifraPrimaMinima{} del salario en \cifraPrimaMinimaGrupo{} a \cifraPrimaMaxima{} en \cifraPrimaMaximaGrupo, con \cifraPrimaQB{} en los mariscales de campo, y la \cref{tab:analisis_cadena} complementa con las medidas de absorción por posición.
+Con la matriz de cada jugador calculamos las semanas esperadas disponibles y las semanas cubiertas por el seguro, es decir, las que pasa en $\estF$ o en $\estR$, sumando las probabilidades de ocupación de esos estados en los $h$ partidos siguientes. La prima pura es el salario por partido multiplicado por las semanas cubiertas esperadas, y la prima con recargo es el percentil \cifraPercentilRecargo{} de su distribución posterior, que obtenemos muestreando a la vez la matriz de la posición y la fragilidad del jugador. La \cref{tab:primas_posicion} da el resultado para un jugador típico de cada posición que compra la póliza sano antes de la semana 1. La prima va de \cifraPrimaMinima{} del salario en \cifraPrimaMinimaGrupo{} a \cifraPrimaMaxima{} en \cifraPrimaMaximaGrupo, con \cifraPrimaQB{} en los mariscales de campo, y la \cref{tab:analisis_cadena}, en el apéndice, complementa con las medidas de absorción por posición.
 
 \begin{table}[ht]
   \centering
@@ -100,30 +100,7 @@ Con la matriz de cada jugador calculamos las semanas esperadas disponibles y las
   \tabla{primas_posicion}
 \end{table}
 
-\begin{table}[ht]
-  \centering
-  \caption{Medidas de absorción por posición: semanas esperadas para volver a $\estS$ (primer paso, entre quienes siguen en el roster), probabilidad de volver desde $\estR$ y de llegar a $\estR$ en una temporada, y semanas de partido esperadas en el roster (matriz fundamental). Los intervalos al 90\% vienen del posterior de M2.}
-  \label{tab:analisis_cadena}
-  \small
-  \tabla{analisis_cadena}
-\end{table}
-
-La \cref{tab:primas} aplica el modelo completo a cuatro jugadores elegidos con una regla fija, y la \cref{fig:primas_ejemplo} muestra la incertidumbre de cada prima. El caso más ilustrativo es la comparación entre dos mariscales de campo. \cifraFragilNombre{} tiene una fragilidad de \cifraFragilFragilidad, y asegurar su salario costaría \cifraFragilTasa{} de lo que cobra, mientras que para \cifraQBPagadoNombre{}, con fragilidad \cifraQBPagadoFragilidad, costaría \cifraQBPagadoTasa. La diferencia, de \cifraRazonFragilQB{} veces en proporción al salario, sale por completo del historial de cada uno, que es justo lo que el porcentaje de juegos jugados no logra separar de la mala suerte.
-
-\begin{table}[ht]
-  \centering
-  \caption{Prima de una temporada para cuatro jugadores de ejemplo. Salario y primas en millones de dólares; las semanas son las cubiertas esperadas. La fragilidad es la tasa posterior del jugador relativa a su posición; la prima con recargo es el percentil \cifraPercentilRecargo{} de su distribución posterior.}
-  \label{tab:primas}
-  \footnotesize
-  \tabla{primas}
-\end{table}
-
-\begin{figure}[ht]
-  \centering
-  \includegraphics[width=\linewidth]{primas_ejemplo}
-  \caption{Prima de una temporada como porcentaje del salario para los jugadores de ejemplo: media e intervalo al 90\% (azul) y prima con recargo (naranja).}
-  \label{fig:primas_ejemplo}
-\end{figure}
+La \cref{tab:primas}, en el apéndice, aplica el modelo completo a cuatro jugadores elegidos con una regla fija, y la \cref{fig:primas_ejemplo} del apéndice muestra la incertidumbre de cada prima. El caso más ilustrativo es la comparación entre dos mariscales de campo. \cifraFragilNombre{} tiene una fragilidad de \cifraFragilFragilidad, y asegurar su salario costaría \cifraFragilTasa{} de lo que cobra, mientras que para \cifraQBPagadoNombre{}, con fragilidad \cifraQBPagadoFragilidad, costaría \cifraQBPagadoTasa. La diferencia, de \cifraRazonFragilQB{} veces en proporción al salario, sale por completo del historial de cada uno, que es justo lo que el porcentaje de juegos jugados no logra separar de la mala suerte.
 
 \subsection{Validación fuera de muestra}
 
@@ -144,7 +121,7 @@ La fragilidad también aporta fuera de muestra, aunque poco en promedio. Frente 
 
 \begin{figure}[ht]
   \centering
-  \includegraphics[width=0.55\linewidth]{calibracion}
+  \includegraphics[width=0.46\linewidth]{calibracion}
   \caption{Calibración de la probabilidad de estar disponible la semana siguiente en 2024 y 2025, por decil de la probabilidad predicha. M0 tiene menos puntos porque muchos jugadores empatan en 100\%.}
   \label{fig:calibracion}
 \end{figure}
@@ -162,19 +139,11 @@ La posterior de cada jugador vuelve a ser conjugada, $u_i \mid \text{datos} \sim
 
 La edad entra en forma lineal. La tasa cruda de lesión por edad sube hasta los treinta y pocos años y después baja, lo que sugeriría un término cuadrático, pero esa forma desaparece al controlar el rol. Los jugadores mayores que siguen en la liga tuvieron en promedio un rol previo mucho mayor que los jóvenes, y los de más edad se concentran en equipos especiales y mariscales de campo, las dos posiciones de menor riesgo. En una regresión de Poisson con la posición, el rol y el novato, el término cuadrático no mejora el ajuste.
 
-\begin{table}[ht]
-  \centering
-  \caption{Efectos de M3x: factor que multiplica el riesgo semanal de lesión con cada cambio indicado e intervalo de Wald al 90\%. La referencia es un jugador de \cifraEdadCentro{} años, sin rol previo y que no es novato.}
-  \label{tab:m3x_coeficientes}
-  \small
-  \tabla{m3x_coeficientes}
-\end{table}
-
-La \cref{tab:m3x_coeficientes} y la \cref{fig:covariables} muestran los efectos. Cada año de edad multiplica el riesgo semanal por \cifraEdadEfecto{} (IC90 de \cifraEdadEfectoInf{} a \cifraEdadEfectoSup), de modo que un jugador diez años mayor que otro de su posición y con el mismo rol tiene \cifraEdadDiezAnios{} más riesgo. El rol pesa más, porque pasar de no haber jugado la temporada anterior a participar en todas las jugadas aumenta el riesgo en \cifraRolPct{} (IC90 de \cifraRolEfectoInf{} a \cifraRolEfectoSup). Ser novato, una vez que se conoce el rol, no cambia el riesgo, con un intervalo de \cifraNovatoEfectoInf{} a \cifraNovatoEfectoSup{} que contiene al 1. Las tres pendientes juntas dan una razón de verosimilitud de $G^2 = \cifraHSeisEstadistico$ con \cifraHSeisGl{} grados de libertad, así que la edad y el rol sí cambian el riesgo.
+La \cref{fig:covariables} muestra los efectos, y la \cref{tab:m3x_coeficientes} del apéndice da sus valores. Cada año de edad multiplica el riesgo semanal por \cifraEdadEfecto{} (IC90 de \cifraEdadEfectoInf{} a \cifraEdadEfectoSup), de modo que un jugador diez años mayor que otro de su posición y con el mismo rol tiene \cifraEdadDiezAnios{} más riesgo. El rol pesa más, porque pasar de no haber jugado la temporada anterior a participar en todas las jugadas aumenta el riesgo en \cifraRolPct{} (IC90 de \cifraRolEfectoInf{} a \cifraRolEfectoSup). Ser novato, una vez que se conoce el rol, no cambia el riesgo, con un intervalo de \cifraNovatoEfectoInf{} a \cifraNovatoEfectoSup{} que contiene al 1. Las tres pendientes juntas dan una razón de verosimilitud de $G^2 = \cifraHSeisEstadistico$ con \cifraHSeisGl{} grados de libertad, así que la edad y el rol sí cambian el riesgo.
 
 \begin{figure}[ht]
   \centering
-  \includegraphics[width=\linewidth]{covariables}
+  \includegraphics[width=0.82\linewidth]{covariables}
   \caption{Riesgo semanal de lesión según M3x, relativo a un jugador de \cifraEdadCentro{} años (izquierda) y a uno que no jugó la temporada anterior (derecha). La banda es el intervalo de Wald al 90\%.}
   \label{fig:covariables}
 \end{figure}
@@ -185,18 +154,10 @@ La pregunta de H6 es cuánto de la propensión queda después de esos efectos. L
   \centering
   \caption{Propensión individual después de edad y rol (H6): coeficiente de variación de la propensión sin y con las covariables, fracción de su varianza que explican y razón de verosimilitud de que no quede variación entre jugadores, con el valor p de la mezcla de \textcite{self1987}.}
   \label{tab:m3x_propension}
-  \small
+  \footnotesize
   \tabla{m3x_propension}
 \end{table}
 
 Fuera de muestra la ganancia es pequeña. Frente a M2+M3, M2+M3x reduce el error de temporada en \cifraMejoraMtresxMae{} semanas, con un intervalo de \cifraMejoraMtresxMaeInf{} a \cifraMejoraMtresxMaeSup{} que incluye el cero, y el \emph{log score} cambia en \cifraMejoraMtresxLog{} nats por transición (IC90 de \cifraMejoraMtresxLogInf{} a \cifraMejoraMtresxLogSup). El resultado es coherente con H6. Si la edad y el rol explican una parte menor de la variación, y el historial de cada jugador ya refleja buena parte de lo que esas covariables predicen, conocerlas agrega poco para predecir a quien ya tiene historia. Donde podrían aportar más es en los jugadores sin historial, a los que M3 asigna el riesgo promedio de su posición; esa comparación queda pendiente.
 
-\begin{table}[ht]
-  \centering
-  \caption{Fragilidad y prima de una temporada de los jugadores de ejemplo con M3 y con M3x. En M3x la fragilidad es la propensión del jugador por su riesgo de edad y rol relativo a su posición, con la edad de 2024 y el rol de 2023.}
-  \label{tab:m3x_primas}
-  \small
-  \tabla{m3x_primas}
-\end{table}
-
-Donde la extensión sí cambia la respuesta es en la prima de un jugador concreto (\cref{tab:m3x_primas}). Los cuatro jugadores de ejemplo son veteranos titulares, así que su riesgo por edad y rol es mayor que el típico de su posición. \cifraFragilNombre, por ejemplo, conserva una propensión de \cifraFragilPropensionMtresx{} después de su edad y su rol, que por sí solos multiplican su riesgo por \cifraFragilRiesgoMtresx, y su prima pasa de \cifraFragilTasa{} a \cifraFragilTasaMtresx{} del salario. La fragilidad total sube aunque una parte se atribuya ahora a la edad y al rol, porque la credibilidad encoge su historial hacia el riesgo esperado de un veterano titular y no hacia el promedio de la posición.
+Donde la extensión sí cambia la respuesta es en la prima de un jugador concreto (\cref{tab:m3x_primas}, en el apéndice). Los cuatro jugadores de ejemplo son veteranos titulares, así que su riesgo por edad y rol es mayor que el típico de su posición. \cifraFragilNombre, por ejemplo, conserva una propensión de \cifraFragilPropensionMtresx{} después de su edad y su rol, que por sí solos multiplican su riesgo por \cifraFragilRiesgoMtresx, y su prima pasa de \cifraFragilTasa{} a \cifraFragilTasaMtresx{} del salario. La fragilidad total sube aunque una parte se atribuya ahora a la edad y al rol, porque la credibilidad encoge su historial hacia el riesgo esperado de un veterano titular y no hacia el promedio de la posición.

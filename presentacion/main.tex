@@ -67,44 +67,35 @@
   ¿Cuántas semanas tendremos a cada uno y cuánto cuesta cubrir las que no?
 \end{frame}
 
-\begin{frame}{Cómo se hace hoy}
-  El porcentaje de juegos jugados y, si es bajo, la etiqueta \emph{injury prone}.
-
-  \bigskip
-  Le faltan tres cosas:
-  \begin{itemize}
-    \item \textbf{Separar suerte de propensión.} Con pocas temporadas, un porcentaje extremo no dice mucho.
-    \item \textbf{Ver el estado actual.} No distingue a un jugador sano de uno que hoy entró a la reserva.
-    \item \textbf{Describir la recuperación.} Cuántas semanas se pierden depende de cómo se sale de una lesión.
-  \end{itemize}
+\begin{frame}{Cómo se hace hoy y qué proponemos}
+  \begin{columns}[T]
+    \column{0.5\textwidth}
+      \textbf{Hoy:} el porcentaje de juegos jugados y, si es bajo, la etiqueta \emph{injury prone}. Le falta:
+      \begin{itemize}
+        \item \textbf{Separar suerte de propensión.} Con pocas temporadas, un porcentaje extremo dice poco.
+        \item \textbf{Ver el estado actual.} No distingue a un jugador sano de uno que hoy entró a la reserva.
+        \item \textbf{Describir la recuperación.} Las semanas perdidas dependen de cómo se sale de una lesión.
+      \end{itemize}
+    \column{0.46\textwidth}
+      \centering
+      \begin{tikzpicture}[
+          caja/.style={draw=acento, thick, rounded corners, align=center,
+                       text width=52mm, minimum height=8mm, font=\small},
+          flecha/.style={-Stealth, thick, acento},
+          node distance=3mm,
+        ]
+        \node[caja]                              (m1)  {\textbf{M1} cadena de Markov de la liga};
+        \node[caja, below=of m1]                 (m2)  {\textbf{M2} credibilidad por posición};
+        \node[caja, below=of m2]                 (m3)  {\textbf{M3} fragilidad por jugador};
+        \node[caja, below=of m3, fill=acento!12] (sal) {\textbf{Salidas}\\semanas disponibles y prima};
+        \draw[flecha] (m1) -- (m2);
+        \draw[flecha] (m2) -- (m3);
+        \draw[flecha] (m3) -- (sal);
+      \end{tikzpicture}\\[4pt]
+      \nota{Cadena de incapacidad actuarial con capas conjugadas (Dirichlet y Poisson-Gamma). M0, el porcentaje, es la línea base.}
+  \end{columns}
 
   \mensaje{Necesitamos un modelo de la dinámica, no un promedio.}
-\end{frame}
-
-\begin{frame}{La propuesta}
-  \centering
-  \begin{tikzpicture}[
-      caja/.style={draw=acento, thick, rounded corners, align=center,
-                   text width=27mm, minimum height=15mm, font=\small},
-      flecha/.style={-Stealth, thick, acento},
-      node distance=6mm,
-    ]
-    \node[caja]                            (m1) {\textbf{M1}\\cadena de Markov\\de la liga};
-    \node[caja, right=of m1]               (m2) {\textbf{M2}\\credibilidad\\por posición};
-    \node[caja, right=of m2]               (m3) {\textbf{M3}\\fragilidad\\por jugador};
-    \node[caja, right=of m3, fill=acento!12] (sal) {\textbf{Salidas}\\semanas\\disponibles y prima};
-    \draw[flecha] (m1) -- (m2);
-    \draw[flecha] (m2) -- (m3);
-    \draw[flecha] (m3) -- (sal);
-  \end{tikzpicture}
-
-  \bigskip
-  \raggedright
-  \begin{itemize}
-    \item La cadena es la de incapacidad que usa la actuaría en seguros de salud.
-    \item Las dos capas bayesianas son conjugadas: Dirichlet-multinomial y Poisson-Gamma.
-    \item La línea base, M0, es el porcentaje de juegos jugados.
-  \end{itemize}
 \end{frame}
 
 \begin{frame}{Datos}

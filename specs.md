@@ -10,7 +10,7 @@ Cada etapa se revisa contra estas seis preguntas antes de su commit (ver el cicl
 |---|---|
 | Resolver el problema | ¿Esta pieza acerca la respuesta a la pregunta del proyecto, o es adorno? |
 | Sentido | ¿Cada número se lee en semanas, probabilidades o pesos, con una interpretación clara? |
-| Lógica | ¿Los supuestos están escritos y, cuando se puede, probados (H1 a H5)? |
+| Lógica | ¿Los supuestos están escritos y, cuando se puede, probados (H1 a H6)? |
 | Poder | ¿El resultado sirve para decidir algo (roster, contrato, seguro) mejor que el porcentaje de juegos jugados? |
 | Sencillez | ¿Es lo mínimo que responde? Conjugados antes que MCMC, Markov antes que semi-Markov. |
 | Explicabilidad | ¿Se explica en una frase a alguien que no ve fútbol americano? |
@@ -35,13 +35,13 @@ Cada etapa se revisa contra estas seis preguntas antes de su commit (ver el cicl
 | Sección | Archivo | Qué debe contener |
 |---|---|---|
 | i. Descripción del problema | `secciones/01_problema.tex` | Qué se quiere resolver, por qué importa, cómo se hace hoy y qué le falta |
-| ii. Hipótesis | `secciones/02_hipotesis.tex` | H1 a H5 (abajo), cada una con la prueba que la contrasta |
+| ii. Hipótesis | `secciones/02_hipotesis.tex` | H1 a H5 (abajo) y H6 de la v2 (sección 11), cada una con la prueba que la contrasta |
 | iii. Fuentes de información | `secciones/03_fuentes.tex` | nflverse: cobertura, variables, limpieza, definición de estados |
 | iv. Modelos disponibles | `secciones/04_modelos_disponibles.tex` | Revisión de alternativas (logística, supervivencia, ML, conteos, multiestado) y por qué no bastan |
-| v. Modelos a implementar | `secciones/05_modelos_implementados.tex` | M0 a M3, derivaciones, resultados y validación |
+| v. Modelos a implementar | `secciones/05_modelos_implementados.tex` | M0 a M3 y la extensión M3x de la v2, derivaciones, resultados y validación |
 | vi. Propuesta y conclusiones | `secciones/06_propuesta_conclusiones.tex` | Propuesta concreta (tabla de primas, regla de decisión), limitaciones y trabajo futuro |
 
-Extensión objetivo: de 10 a 15 páginas más apéndice con derivaciones.
+Extensión objetivo: de 10 a 15 páginas más apéndice con derivaciones y tablas complementarias.
 
 ### 1.3 Presentación
 
@@ -138,10 +138,11 @@ Todos los posteriores son conjugados, así que no hace falta MCMC ni Stan.
 
 ## 7. Criterios de aceptación
 
-- [x] `make todo` corre de cero sin intervención y sin errores. Se verificó en E6.2 con los datos crudos ya descargados, y las figuras, tablas y macros de `resultados/` salieron idénticas byte a byte.
-- [x] Cada hipótesis H1 a H5 tiene estadístico, valor p o intervalo y una frase de interpretación.
+- [x] `make todo` corre de cero sin intervención y sin errores. Se verificó en E6.2 y otra vez en E7.7 con los datos crudos ya descargados, y las figuras, tablas y macros de `resultados/` salieron idénticas byte a byte.
+- [x] Cada hipótesis H1 a H6 tiene estadístico, valor p o intervalo y una frase de interpretación.
 - [x] Toda cifra del documento y de las láminas viene de `resultados/`. Solo quedan a mano definiciones, como el orden de la cadena, los años de la muestra o el nivel del 90%.
-- [x] El documento tiene las seis secciones pedidas, en ese orden.
+- [x] El documento tiene las seis secciones pedidas, en ese orden, en 15 páginas más apéndice.
+- [x] La presentación tiene 16 láminas (más 6 de respaldo) y el guion suma 20 minutos.
 - [ ] La presentación dura entre 18 y 20 minutos en ensayo.
 - [x] Las limitaciones están escritas sin maquillaje (datos de reportes, no diagnósticos médicos).
 
