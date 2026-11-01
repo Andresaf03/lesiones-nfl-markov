@@ -1,27 +1,39 @@
 # Guion de la presentación (20 min)
 
-Una fila por lámina de `main.tex`. Los tiempos suman 20 minutos y se ajustan después del ensayo cronometrado de E6.2. Las cifras no se repiten aquí: se leen de la lámina, que las toma de `resultados/tablas/cifras.tex`.
+Una fila por lámina de `main.tex`. Los tiempos salen del ensayo de E6.2 (abajo) a 135 palabras por minuto y suman 18.75 minutos; lo que falta para 20 queda para pausas. El texto literal de cada lámina está en [`discurso.md`](discurso.md). Las cifras no se repiten aquí: se leen de la lámina, que las toma de `resultados/tablas/cifras.tex`.
 
 | # | Lámina | Min | Acumulado | Mensaje que debe quedar |
 |---|---|---|---|---|
 | 1 | Título | 0.5 | 0.5 | |
-| 2 | Dos mariscales de campo, dos primas | 1.0 | 1.5 | Misma posición, primas muy distintas: ¿de dónde sale la diferencia? |
-| 3 | Cómo se hace hoy y qué proponemos | 1.5 | 3.0 | El porcentaje mezcla suerte con propensión e ignora el estado; la propuesta es la cadena actuarial con dos capas bayesianas conjugadas |
-| 4 | Datos | 1.0 | 4.0 | nflverse; por qué fuera 2016 y 2020; son reportes, no diagnósticos |
-| 5 | Los estados | 1.5 | 5.5 | S, L, F, R y X: la cadena de incapacidad de actuaría |
-| 6 | M1: la cadena de la liga | 1.25 | 6.75 | Primer paso: la reserva casi siempre cuesta el resto del año |
-| 7 | M2: credibilidad por posición | 1.25 | 8.0 | Las posiciones difieren en qué tan seguido se lesionan, no en cómo se recuperan |
-| 8 | M3: fragilidad Poisson-Gamma | 1.5 | 9.5 | El historial propio pesa solo cuando hay exposición suficiente |
-| 9 | ¿Se sostiene Markov? H1 a H3 | 2.0 | 11.5 | Se rechaza con efectos pequeños; el riesgo por duración casi no cambia las cifras |
-| 10 | ¿Existe el jugador propenso? H4 | 1.0 | 12.5 | Sí, en todas las posiciones |
-| 11 | ¿Propensión o edad y rol? H6 | 1.5 | 14.0 | Edad y rol suben el riesgo, pero la propensión persiste |
-| 12 | La prima por posición | 1.0 | 15.0 | La respuesta para un jugador típico |
-| 13 | La prima por jugador | 1.5 | 16.5 | Vuelta a la lámina 2: la fragilidad explica la diferencia |
-| 14 | Validación fuera de muestra: H5 | 1.5 | 18.0 | Menos error, sin sesgo y bien calibrado frente a M0 |
-| 15 | Limitaciones | 1.0 | 19.0 | Sin maquillaje |
-| 16 | Conclusiones | 1.0 | 20.0 | *Injury prone* se vuelve una cantidad que se puede tarificar |
+| 2 | Dos mariscales de campo, dos primas | 1 | 1.5 | Misma posición, primas muy distintas: ¿de dónde sale la diferencia? |
+| 3 | Cómo se hace hoy y qué proponemos | 1.25 | 2.75 | El porcentaje mezcla suerte con propensión e ignora el estado; la propuesta es la cadena actuarial con dos capas bayesianas conjugadas |
+| 4 | Datos | 1.25 | 4 | nflverse; por qué fuera 2016 y 2020; son reportes, no diagnósticos |
+| 5 | Los estados | 1.25 | 5.25 | S, L, F, R y X: la cadena de incapacidad de actuaría |
+| 6 | M1: la cadena de la liga | 1 | 6.25 | Primer paso: la reserva casi siempre cuesta el resto del año |
+| 7 | M2: credibilidad por posición | 1.25 | 7.5 | Las posiciones difieren en qué tan seguido se lesionan, no en cómo se recuperan |
+| 8 | M3: fragilidad Poisson-Gamma | 1.25 | 8.75 | El historial propio pesa solo cuando hay exposición suficiente |
+| 9 | ¿Se sostiene Markov? H1 a H3 | 1.75 | 10.5 | Se rechaza con efectos pequeños; el riesgo por duración casi no cambia las cifras |
+| 10 | ¿Existe el jugador propenso? H4 | 1 | 11.5 | Sí, en todas las posiciones |
+| 11 | ¿Propensión o edad y rol? H6 | 1.5 | 13 | Edad y rol suben el riesgo, pero la propensión persiste |
+| 12 | La prima por posición | 1 | 14 | La respuesta para un jugador típico |
+| 13 | La prima por jugador | 1.5 | 15.5 | Vuelta a la lámina 2: la fragilidad explica la diferencia |
+| 14 | Validación fuera de muestra: H5 | 1.25 | 16.75 | Menos error, sin sesgo y bien calibrado frente a M0 |
+| 15 | Limitaciones | 1 | 17.75 | Sin maquillaje |
+| 16 | Conclusiones | 1 | 18.75 | *Injury prone* se vuelve una cantidad que se puede tarificar |
 
-La lámina 11 es de la v2. Para hacerle espacio, el diagnóstico y la propuesta se juntaron en la lámina 3, y M1, M2 y la prima por posición se acortaron; si en el ensayo falta tiempo, se recorta primero H1 a H3. Las seis láminas de respaldo (derivaciones, primas de los jugadores de ejemplo, absorción por posición, H6 por posición, primas con M3x y validación) no cuentan en el tiempo y se usan solo si preguntan.
+La lámina 11 es de la v2; para hacerle espacio, el diagnóstico y la propuesta se juntaron en la lámina 3. Si en el ensayo en voz alta sobra tiempo, H1 a H3 y la prima por jugador son las que mejor lo aprovechan; si falta, se recorta primero el detalle de los estados (lámina 5). Las seis láminas de respaldo (derivaciones, primas de los jugadores de ejemplo, absorción por posición, H6 por posición, primas con M3x y validación) no cuentan en el tiempo y se usan solo si preguntan.
+
+## Ensayo (E6.2)
+
+El 1 de noviembre se cronometró `discurso.md` leído con la voz de síntesis en español de macOS (Paulina), lámina por lámina, con 4 segundos de transición en cada una. La voz habla a unas 159 palabras por minuto, más rápido de lo que se expone con figuras, así que su tiempo se escaló a 135 y a 130 palabras por minuto, el ritmo habitual de una exposición técnica.
+
+| Ritmo | Duración |
+|---|---:|
+| voz de síntesis, unas 159 palabras por minuto | 15.8 min |
+| 135 palabras por minuto | 18.5 min |
+| 130 palabras por minuto | 19.2 min |
+
+El discurso tiene 2,352 palabras y cabe en el rango de 18 a 20 minutos a un ritmo de exposición normal. A 140 palabras por minuto o más quedaría corto, así que conviene no acelerar. Falta un ensayo en voz alta de Andrés con cronómetro para confirmar los tiempos de cada lámina.
 
 ## Qué decir en cada lámina
 
