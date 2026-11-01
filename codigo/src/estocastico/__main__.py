@@ -27,6 +27,7 @@ class Etapa:
 ETAPAS: tuple[Etapa, ...] = (
     Etapa("descargar", "descarga", "nflverse a datos/crudos/*.parquet"),
     Etapa("estados", "estados", "jugador-semana a estado (S, L, F, R, X)"),
+    Etapa("covariables", "covariables", "v2: edad, rol previo y novato por jugador-temporada"),
     Etapa("ajustar", "ajuste", "M1 agrupado, M2 por posición, M3 fragilidad"),
     Etapa("hipotesis", "hipotesis", "pruebas H1 a H4"),
     Etapa("actuarial", "actuarial", "semanas esperadas y prima del seguro"),

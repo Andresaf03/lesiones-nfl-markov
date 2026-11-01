@@ -9,7 +9,7 @@ ayuda:
 	@echo "make instalar      crea el entorno de codigo/ con uv"
 	@echo "make pruebas       corre las pruebas de codigo/tests"
 	@echo "make datos         descarga nflverse a datos/crudos"
-	@echo "make estados       construye jugador-semana -> estado"
+	@echo "make estados       construye jugador-semana -> estado y covariables"
 	@echo "make modelos       ajuste, hipotesis, actuarial y validacion"
 	@echo "make figuras       figuras y tablas en resultados/"
 	@echo "make codigo        todas las etapas de codigo en orden"
@@ -30,6 +30,7 @@ datos:
 
 estados:
 	$(CLI) estados
+	$(CLI) covariables
 
 modelos:
 	$(CLI) ajustar

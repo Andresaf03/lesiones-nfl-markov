@@ -234,7 +234,7 @@ objetivos sueltos, y cada etapa también corre sola:
 uv run --project codigo python -m estocastico ajustar
 ```
 
-`make pruebas` corre las 96 pruebas de `codigo/tests/`. Las de `nucleo/` comprueban la matemática
+`make pruebas` corre las pruebas de `codigo/tests/`. Las de `nucleo/` comprueban la matemática
 contra ejercicios del cuaderno del curso con respuesta exacta y contra simulaciones; las de
 `lesiones/` revisan la construcción de estados en una temporada de juguete, el ajuste, la prima, la
 validación y las tablas en casos que se resuelven a mano.

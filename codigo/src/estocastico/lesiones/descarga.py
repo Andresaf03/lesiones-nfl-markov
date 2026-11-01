@@ -2,11 +2,14 @@
 
 Descarga una vez y reutiliza: si el Parquet ya existe y cubre las temporadas
 de la muestra, no se vuelve a bajar (la red es lenta). Para forzar una
-descarga basta con borrar el archivo. Tablas:
+descarga basta con borrar el archivo. Las tablas de la v2 solo se piden desde
+la temporada que necesitan (DESDE). Tablas:
     injuries        nflreadpy.load_injuries(temporadas)        desde 2009
     rosters_weekly  nflreadpy.load_rosters_weekly(temporadas)  desde 2002
     schedules       nflreadpy.load_schedules(temporadas)       desde 1999
     contracts       nflreadpy.load_contracts()                 OverTheCap, sin filtro
+    snap_counts     nflreadpy.load_snap_counts(temporadas)     desde 2016 (v2: rol previo)
+    players         nflreadpy.load_players()                   sin filtro (v2: edad e id de PFR)
 """
 
 from __future__ import annotations
@@ -31,9 +34,20 @@ CARGADORES: MappingProxyType[str, Cargador] = MappingProxyType(
         "rosters_weekly": lambda temporadas: nfl.load_rosters_weekly(list(temporadas)),
         "schedules": lambda temporadas: nfl.load_schedules(list(temporadas)),
         "contracts": lambda _temporadas: nfl.load_contracts(),
+        "snap_counts": lambda temporadas: nfl.load_snap_counts(list(temporadas)),
+        "players": lambda _temporadas: nfl.load_players(),
     }
 )
-POR_TEMPORADA: frozenset[str] = frozenset({"injuries", "rosters_weekly", "schedules"})
+POR_TEMPORADA: frozenset[str] = frozenset(
+    {"injuries", "rosters_weekly", "schedules", "snap_counts"}
+)
+# El rol de 2017 sale de 2016; los snap counts de nflverse empiezan en 2013.
+DESDE: MappingProxyType[str, int] = MappingProxyType({"snap_counts": 2016})
+
+
+def pedidas(nombre: str, temporadas: tuple[int, ...]) -> tuple[int, ...]:
+    """Las temporadas que se le piden a una tabla: todas, salvo las anteriores a DESDE."""
+    return tuple(t for t in temporadas if t >= DESDE.get(nombre, t))
 
 
 def temporadas_en(tabla: pl.DataFrame | pl.LazyFrame) -> frozenset[int]:
@@ -84,8 +98,8 @@ def descargar(nombre: str, temporadas: tuple[int, ...]) -> pl.DataFrame:
 
 
 def ejecutar(config: Config) -> None:
-    temporadas = config.muestra.descarga
     for nombre in CARGADORES:
+        temporadas = pedidas(nombre, config.muestra.descarga)
         ruta = config.rutas.crudos / f"{nombre}.parquet"
         if esta_al_dia(nombre, ruta, temporadas):
             log.info("%s: ya está en %s, no se descarga", nombre, ruta.name)
