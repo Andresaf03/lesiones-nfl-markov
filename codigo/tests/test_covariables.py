@@ -14,6 +14,7 @@ import pytest
 from estocastico.lesiones import covariables as cv
 
 TEMPORADA = 2022
+ULTIMA = 2023  # última temporada de entrenamiento
 
 
 @pytest.fixture(scope="module")
@@ -46,7 +47,7 @@ def tabla() -> pl.DataFrame:
             "st_pct": [0.2, 0.0, 0.0, 0.0, 0.6],
         }
     )
-    return cv.imputar(cv.construir(estados, datos, snaps)).sort("gsis_id")
+    return cv.imputar(cv.construir(estados, datos, snaps, ULTIMA)).sort("gsis_id")
 
 
 def fila(tabla: pl.DataFrame, jugador: str) -> dict:
@@ -92,3 +93,31 @@ def test_sin_fecha_de_nacimiento_se_imputa_la_mediana(tabla: pl.DataFrame) -> No
     assert sin_fecha["edad_imputada"]
     assert sin_fecha["edad"] == pytest.approx(sorted(edades_wr)[1])
     cv.validar(tabla)
+
+
+def test_en_prueba_el_rol_es_el_de_la_ultima_temporada_de_entrenamiento() -> None:
+    # Validación sin fuga: 2024 usa 2023, como en entrenamiento; 2025 también usa 2023, no 2024.
+    estados = pl.DataFrame(
+        {
+            "gsis_id": ["p", "p"],
+            "temporada": [2024, 2025],
+            "estado": ["S", "S"],
+            "grupo_posicion": ["WR", "WR"],
+        }
+    )
+    datos = pl.DataFrame(
+        {"gsis_id": ["p"], "pfr_id": ["P"], "birth_date": ["1995-01-01"], "rookie_season": [2018]}
+    )
+    snaps = pl.DataFrame(
+        {
+            "pfr_player_id": ["P", "P"],
+            "season": [ULTIMA, ULTIMA + 1],
+            "week": [1, 1],
+            "game_type": ["REG", "REG"],
+            "offense_pct": [0.4, 0.9],
+            "defense_pct": [0.0, 0.0],
+            "st_pct": [0.0, 0.0],
+        }
+    )
+    tabla = cv.construir(estados, datos, snaps, ULTIMA).sort("temporada")
+    assert tabla["rol_previo"].to_list() == pytest.approx([0.4, 0.4])

@@ -28,7 +28,7 @@ Si se promediara sobre todos los partidos del equipo, con 0 en los que no jugó,
 
 ### 2. El rol es el de la temporada anterior
 
-El de la misma temporada no se conoce cuando se vende la póliza, antes de la semana 1, y también depende de las lesiones de esa temporada. Por eso los snap counts se bajan desde 2016, el rezago de 2017. En la validación (H5), para 2024 y 2025 se usa el rol de la última temporada de entrenamiento del jugador, para que nada de 2024 entre a la predicción de 2025.
+El de la misma temporada no se conoce cuando se vende la póliza, antes de la semana 1, y también depende de las lesiones de esa temporada. Por eso los snap counts se bajan desde 2016, el rezago de 2017. En las temporadas de prueba el rol es el de 2023, la última de entrenamiento: para 2024 es la temporada anterior, como siempre, y 2025 también usa 2023 y no 2024. Así ninguna temporada de prueba entra a la predicción de otra, igual que en M0 a M3; la regla está en `covariables.construir` y la comprueba `test_covariables.py`.
 
 ### 3. Faltantes
 

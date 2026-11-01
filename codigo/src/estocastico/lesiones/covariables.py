@@ -8,6 +8,9 @@ cobertura en docs/covariables.md:
                 jugó (al menos un snap), de la fracción de snaps de su equipo.
                 ST usa equipos especiales; los demás grupos, la mayor entre
                 ofensiva y defensiva. Vale 0 si no jugó la temporada anterior.
+                En las temporadas de prueba es el de la última de
+                entrenamiento (2025 usa 2023, no 2024): ninguna temporada de
+                prueba entra como covariable de otra.
     novato      es su primera temporada (players.rookie_season).
 El rol se promedia en los partidos jugados y no en todos los del equipo: si no,
 quien se perdió media temporada por lesión tendría rol bajo por haberse
@@ -70,7 +73,9 @@ def rol_por_temporada(snaps: pl.DataFrame) -> pl.DataFrame:
     )
 
 
-def construir(estados: pl.DataFrame, jugadores: pl.DataFrame, snaps: pl.DataFrame) -> pl.DataFrame:
+def construir(
+    estados: pl.DataFrame, jugadores: pl.DataFrame, snaps: pl.DataFrame, ultima_entrenamiento: int
+) -> pl.DataFrame:
     """Tabla de covariables antes de imputar; ver el docstring del módulo."""
     datos = jugadores.select(
         "gsis_id",
@@ -86,7 +91,7 @@ def construir(estados: pl.DataFrame, jugadores: pl.DataFrame, snaps: pl.DataFram
                 (pl.date(pl.col("temporada"), 9, 1) - pl.col("nacimiento")).dt.total_days() / 365.25
             ).alias("edad"),
             (pl.col("rookie_season") == pl.col("temporada")).fill_null(False).alias("novato"),
-            (pl.col("temporada") - 1).alias("temporada_rol"),
+            pl.min_horizontal(pl.col("temporada") - 1, ultima_entrenamiento).alias("temporada_rol"),
         )
         .join(rol_por_temporada(snaps), on=["pfr_id", "temporada_rol"], how="left")
     )
@@ -140,6 +145,7 @@ def ejecutar(config: Config) -> None:
             estados,
             pl.read_parquet(crudos / "players.parquet"),
             pl.read_parquet(crudos / "snap_counts.parquet"),
+            max(config.muestra.entrenamiento),
         )
     )
     validar(tabla)

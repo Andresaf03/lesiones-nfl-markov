@@ -1,12 +1,16 @@
 """Etapa `validar`: H5, ¿el modelo predice mejor que el porcentaje de juegos jugados?
 
 Todo se ajusta con las temporadas de entrenamiento y se evalúa en las de prueba
-(2024 y 2025), que el ajuste nunca vio. Se comparan cuatro modelos:
+(2024 y 2025), que el ajuste nunca vio. Se comparan cinco modelos:
     M0     fracción histórica de semanas disponibles del jugador (S o L entre
            S, L, F, R); sin historia, la de su grupo. Lo que se usa hoy.
     M1     matriz de la liga.
     M2     matriz de su grupo de posición (media posterior).
     M2+M3  la de M2 con la fila S ajustada por su fragilidad (media posterior).
+    M2+M3x (v2) la de M2 con la fila S ajustada por f = E[u_i] · μ_is / μ̄_g de
+           lesiones.m3x: su propensión después de edad y rol, por el riesgo de su
+           edad, rol y novato en esa temporada. La edad es la de la temporada y el
+           rol, el de 2023 (covariables), así que 2024 no entra a predecir 2025.
 La evaluación es entre jugadores que siguen en el roster: las salidas (X) se
 quitan y las filas de las matrices se renormalizan sin X.
 
@@ -17,7 +21,9 @@ Métricas:
                observadas, en cadenas que juegan la temporada completa (MAE y
                sesgo; el sesgo es predicho − observado).
 H5 compara M2+M3 contra M0 con intervalos bootstrap que remuestrean jugadores,
-porque las semanas de un mismo jugador no son independientes.
+porque las semanas de un mismo jugador no son independientes. La v2 agrega
+M2+M3x contra M2+M3 con su propio generador (config.semilla_m3x), para que los
+sorteos de la v1 no cambien.
 
 M0 le da probabilidad 1 a quien nunca dejó de estar disponible en el
 entrenamiento, así que su log score depende del piso PISO_PROBABILIDAD cuando
@@ -27,25 +33,27 @@ MAE de temporada, que no dependen del piso.
 Salidas en datos/procesados/:
     validacion.parquet     modelo, log_score, brier, transiciones, mae_temporada,
                            sesgo_temporada, cadenas
-    validacion_h5.parquet  metrica, diferencia, inf90, sup90 (M2+M3 − M0)
+    validacion_h5.parquet  metrica, diferencia, inf90, sup90 (M2+M3 − M0, M2+M3 − M2
+                           y M2+M3x − M2+M3)
     calibracion.parquet    modelo, decil, predicho, observado, transiciones
 """
 
 from __future__ import annotations
 
 import logging
+import math
 from dataclasses import dataclass
 
 import numpy as np
 import polars as pl
 
 from estocastico.config import Config
-from estocastico.lesiones import actuarial, ajuste
+from estocastico.lesiones import actuarial, ajuste, m3x
 from estocastico.nucleo import Matriz, Vector, markov
 
 log = logging.getLogger(__name__)
 
-MODELOS = ("M0", "M1", "M2", "M2+M3")
+MODELOS = ("M0", "M1", "M2", "M2+M3", "M2+M3x")
 N_BOOTSTRAP = 2000
 PISO_PROBABILIDAD = 1e-6  # para que un 0 o 1 exacto no dé log score infinito
 
@@ -59,14 +67,41 @@ class Insumos:
     fragilidad: dict[str, float]  # fragilidad posterior por jugador (M3)
     p0: pl.DataFrame  # M0 por jugador: gsis_id, p0
     p0_grupo: pl.DataFrame  # M0 de respaldo por grupo: grupo_posicion, p0_grupo
+    propension_m3x: dict[str, float]  # E[u_i] por jugador (M3x)
+    covariables: pl.DataFrame  # edad, rol previo y novato por jugador-temporada
+    m3x_coeficientes: pl.DataFrame
+    m3x_previas: pl.DataFrame
 
-    def matrices(self, modelo: str) -> tuple[dict[str, Matriz], dict[str, float] | None]:
-        """Matriz por grupo y, si aplica, fragilidad por jugador de un modelo de cadena."""
-        if modelo == "M1":
-            return {g: self.m1 for g in self.m2}, None
-        if modelo == "M2":
-            return self.m2, None
-        return self.m2, self.fragilidad
+    def matrices(self, modelo: str) -> dict[str, Matriz]:
+        """Matriz por grupo de un modelo de cadena: la de la liga en M1, la del grupo si no."""
+        return {g: self.m1 for g in self.m2} if modelo == "M1" else self.m2
+
+    def fragilidad_por_fila(self, modelo: str, tabla: pl.DataFrame) -> Vector | None:
+        """Multiplicador de la fila S en cada fila de `tabla`; None si el modelo no lo usa."""
+        if modelo == "M2+M3":
+            return np.array([self.fragilidad.get(j, 1.0) for j in tabla["gsis_id"].to_list()])
+        if modelo == "M2+M3x":
+            return multiplicador_m3x(
+                tabla,
+                self.propension_m3x,
+                self.covariables,
+                self.m3x_coeficientes,
+                self.m3x_previas,
+            )
+        return None
+
+
+def multiplicador_m3x(
+    tabla: pl.DataFrame,
+    propension: dict[str, float],
+    covariables: pl.DataFrame,
+    coeficientes: pl.DataFrame,
+    previas: pl.DataFrame,
+) -> Vector:
+    """f = E[u_i] · μ_is / μ̄_g en cada fila, con el grupo de la fila; sin historial E[u_i] = 1."""
+    filas = tabla.select("gsis_id", "temporada", pl.col("grupo_posicion").alias("grupo"))
+    riesgo = m3x.riesgo_relativo(filas, covariables, coeficientes, previas)
+    return np.array([propension.get(j, 1.0) for j in tabla["gsis_id"].to_list()]) * riesgo
 
 
 def sin_salida(P: np.ndarray, config: Config) -> np.ndarray:
@@ -106,15 +141,13 @@ def transiciones_prueba(prueba: pl.DataFrame, config: Config) -> pl.DataFrame:
 
 
 def matrices_por_fila(
-    tabla: pl.DataFrame,
-    matrices: dict[str, Matriz],
-    fragilidad: dict[str, float] | None,
-    config: Config,
+    tabla: pl.DataFrame, modelo: str, insumos: Insumos, config: Config
 ) -> np.ndarray:
-    """La matriz condicionada de cada fila: la de su grupo, con su fragilidad si se pide."""
+    """La matriz condicionada de cada fila: la de su grupo, con fragilidad si el modelo la usa."""
+    matrices = insumos.matrices(modelo)
     P = np.stack([matrices[g] for g in tabla["grupo_posicion"].to_list()])
-    if fragilidad is not None:
-        f = np.array([fragilidad.get(j, 1.0) for j in tabla["gsis_id"].to_list()])
+    f = insumos.fragilidad_por_fila(modelo, tabla)
+    if f is not None:
         P = actuarial.con_fragilidad(P, f, config)
     return sin_salida(P, config)
 
@@ -136,7 +169,7 @@ def predecir(tabla: pl.DataFrame, insumos: Insumos, config: Config) -> dict[str,
     origen = np.array([config.estados.indice(e) for e in tabla["estado"].to_list()])
     predicciones = {"M0": prediccion_m0(tabla, insumos)}
     for modelo in MODELOS[1:]:
-        P = matrices_por_fila(tabla, *insumos.matrices(modelo), config)
+        P = matrices_por_fila(tabla, modelo, insumos, config)
         predicciones[modelo] = prob_disponible(P, origen, config)
     return predicciones
 
@@ -150,14 +183,15 @@ def log_score(probabilidades: Vector, observado: Vector) -> Vector:
 def cadenas_completas(prueba: pl.DataFrame, config: Config) -> pl.DataFrame:
     """Cadenas que empiezan en la semana 1 y terminan por fin de temporada.
 
-    Columnas: cadena, gsis_id, grupo_posicion, estado (inicial), horizonte, observadas
-    (semanas en F o R después de la primera).
+    Columnas: cadena, gsis_id, temporada, grupo_posicion, estado (inicial), horizonte,
+    observadas (semanas en F o R después de la primera).
     """
     return (
         prueba.sort("cadena", "paso")
         .group_by("cadena", maintain_order=True)
         .agg(
             pl.col("gsis_id").first(),
+            pl.col("temporada").first(),
             pl.col("grupo_posicion").first(),
             pl.col("estado").first(),
             pl.col("semana").first().alias("primera_semana"),
@@ -181,7 +215,7 @@ def predecir_temporada(
     horizontes = cadenas["horizonte"].to_numpy()
     salida = {"M0": (1 - prediccion_m0(cadenas, insumos)) * horizontes}
     for modelo in MODELOS[1:]:
-        P = matrices_por_fila(cadenas, *insumos.matrices(modelo), config)
+        P = matrices_por_fila(cadenas, modelo, insumos, config)
         salida[modelo] = np.array(
             [
                 actuarial.semanas(P[[n]], config.estados.indice(e), h, config)["cubiertas"][0]
@@ -208,43 +242,52 @@ def calibracion(tabla: pl.DataFrame, predicciones: dict[str, Vector]) -> pl.Data
     """Por decil de probabilidad predicha: media predicha contra frecuencia observada.
 
     Con empates (M0 da 1.0 a muchos jugadores) algunos deciles se juntan y
-    quedan menos de diez grupos.
+    quedan menos de diez grupos. Las medias usan la suma exacta de math.fsum, que no
+    depende del orden: el group_by de Polars suma en paralelo y cambiaba el último
+    bit entre corridas.
     """
+    y = tabla["y"].to_numpy()
     piezas = []
     for modelo in ("M0", "M2+M3"):
-        piezas.append(
-            pl.DataFrame({"predicho": predicciones[modelo], "y": tabla["y"].to_numpy()})
-            .with_columns(
-                pl.col("predicho")
-                .qcut(10, labels=[str(d) for d in range(1, 11)], allow_duplicates=True)
-                .cast(pl.String)
-                .cast(pl.Int32)
-                .alias("decil")
-            )
-            .group_by("decil")
-            .agg(
-                pl.col("predicho").mean(),
-                pl.col("y").mean().alias("observado"),
-                pl.len().alias("transiciones"),
-            )
-            .with_columns(pl.lit(modelo).alias("modelo"))
+        predicho = predicciones[modelo]
+        decil = (
+            pl.Series(predicho)
+            .qcut(10, labels=[str(d) for d in range(1, 11)], allow_duplicates=True)
+            .cast(pl.String)
+            .cast(pl.Int32)
+            .to_numpy()
         )
-    return (
-        pl.concat(piezas)
-        .select("modelo", "decil", "predicho", "observado", "transiciones")
-        .sort("modelo", "decil")
-    )
+        deciles = np.unique(decil)
+        en = [decil == d for d in deciles]
+        piezas.append(
+            pl.DataFrame(
+                {
+                    "modelo": modelo,
+                    "decil": deciles.astype(np.int32),
+                    "predicho": [math.fsum(predicho[g]) / g.sum() for g in en],
+                    "observado": [math.fsum(y[g]) / g.sum() for g in en],
+                    "transiciones": np.array([g.sum() for g in en], dtype=np.uint32),
+                }
+            )
+        )
+    return pl.concat(piezas).sort("modelo", "decil")
 
 
 def insumos_modelo(config: Config) -> Insumos:
     p0, p0_grupo = historial_m0(ajuste.entrenamiento(config), config)
-    fragilidad = pl.read_parquet(config.rutas.procesados / "m3_fragilidad.parquet")
+    procesados = config.rutas.procesados
+    fragilidad = pl.read_parquet(procesados / "m3_fragilidad.parquet")
+    propension = pl.read_parquet(procesados / "m3x_fragilidad.parquet")
     return Insumos(
         m1=ajuste.cargar_m1(config),
         m2=ajuste.cargar_m2(config, "media"),
         fragilidad=dict(fragilidad.select("gsis_id", "fragilidad").iter_rows()),
         p0=p0,
         p0_grupo=p0_grupo,
+        propension_m3x=dict(propension.select("gsis_id", "fragilidad").iter_rows()),
+        covariables=pl.read_parquet(procesados / "covariables.parquet"),
+        m3x_coeficientes=pl.read_parquet(procesados / "m3x_coeficientes.parquet"),
+        m3x_previas=pl.read_parquet(procesados / "m3x_previas.parquet"),
     )
 
 
@@ -275,22 +318,25 @@ def mejoras_h5(
     cadenas: pl.DataFrame,
     temporada: dict[str, Vector],
     rng: np.random.Generator,
+    rng_m3x: np.random.Generator,
     config: Config,
 ) -> pl.DataFrame:
-    """Mejora de M2+M3 sobre M0 (H5) y sobre M2 (lo que aporta M3), con IC bootstrap."""
+    """Mejora de M2+M3 sobre M0 (H5) y sobre M2 (lo que aporta M3), y de M2+M3x sobre
+    M2+M3 (lo que aportan edad y rol), con IC bootstrap. Cada generador sortea en orden."""
     y, observadas = tabla["y"].to_numpy(), cadenas["observadas"].to_numpy()
+    comparaciones = [("M2+M3", "M0", rng), ("M2+M3", "M2", rng), ("M2+M3x", "M2+M3", rng_m3x)]
     filas = []
-    for base in ("M0", "M2"):
-        mejora_log = log_score(predicciones["M2+M3"], y) - log_score(predicciones[base], y)
-        mejora_mae = np.abs(temporada[base] - observadas) - np.abs(temporada["M2+M3"] - observadas)
+    for modelo, base, generador in comparaciones:
+        mejora_log = log_score(predicciones[modelo], y) - log_score(predicciones[base], y)
+        mejora_mae = np.abs(temporada[base] - observadas) - np.abs(temporada[modelo] - observadas)
         filas += [
             (
-                f"log score semanal, M2+M3 − {base}",
-                *diferencia_bootstrap(tabla["gsis_id"].to_numpy(), mejora_log, rng, config),
+                f"log score semanal, {modelo} − {base}",
+                *diferencia_bootstrap(tabla["gsis_id"].to_numpy(), mejora_log, generador, config),
             ),
             (
-                f"MAE de temporada, {base} − M2+M3",
-                *diferencia_bootstrap(cadenas["gsis_id"].to_numpy(), mejora_mae, rng, config),
+                f"MAE de temporada, {base} − {modelo}",
+                *diferencia_bootstrap(cadenas["gsis_id"].to_numpy(), mejora_mae, generador, config),
             ),
         ]
     return pl.DataFrame(filas, schema=["metrica", "diferencia", "inf90", "sup90"], orient="row")
@@ -299,6 +345,7 @@ def mejoras_h5(
 def ejecutar(config: Config) -> None:
     procesados = config.rutas.procesados
     rng = np.random.default_rng(config.semilla)
+    rng_m3x = np.random.default_rng(config.semilla_m3x)
     insumos = insumos_modelo(config)
     prueba = ajuste.cargar_estados(config, config.muestra.prueba)
 
@@ -311,10 +358,10 @@ def ejecutar(config: Config) -> None:
         predicciones, tabla["y"].to_numpy(), temporada, cadenas["observadas"].to_numpy()
     )
     resultados.write_parquet(procesados / "validacion.parquet")
-    h5 = mejoras_h5(tabla, predicciones, cadenas, temporada, rng, config)
+    h5 = mejoras_h5(tabla, predicciones, cadenas, temporada, rng, rng_m3x, config)
     h5.write_parquet(procesados / "validacion_h5.parquet")
     calibracion(tabla, predicciones).write_parquet(procesados / "calibracion.parquet")
 
     with pl.Config(tbl_width_chars=160, tbl_hide_dataframe_shape=True, fmt_str_lengths=40):
         log.info("validación en %s:\n%s", config.muestra.prueba, resultados)
-        log.info("H5, mejora de M2+M3 (positivo = M2+M3 mejor):\n%s", h5)
+        log.info("H5, mejora del primer modelo de cada fila (positivo = mejor):\n%s", h5)

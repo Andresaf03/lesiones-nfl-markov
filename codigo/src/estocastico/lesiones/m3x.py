@@ -10,6 +10,10 @@
 u_i es la propensión que queda después de la edad y el rol; su CV es 1/√a_g. La
 varianza explicada por grupo es 1 − CV²(M3x) / CV²(sin pendientes) = 1 − a_sin / a.
 
+Para predecir (validacion, actuarial) el multiplicador de la fila S de un jugador en
+una temporada es f_is = E[u_i] · μ_is / μ̄_g, con μ̄_g la μ media del grupo en
+entrenamiento: el jugador típico tiene f ≈ 1, como en M3. Sin historial, E[u_i] = 1.
+
 Salidas en datos/procesados/:
     m3x_coeficientes.parquet  parametro, grupo (solo en las constantes), beta, ee,
                               exp_beta, exp_inf90, exp_sup90 (IC de Wald)
@@ -31,7 +35,7 @@ import polars as pl
 
 from estocastico.config import Config
 from estocastico.lesiones import ajuste
-from estocastico.nucleo import Matriz, bayes, regresion
+from estocastico.nucleo import Matriz, Vector, bayes, regresion
 
 log = logging.getLogger(__name__)
 
@@ -161,6 +165,45 @@ def fragilidad(datos: DatosM3x, m3x: regresion.Ajuste, config: Config) -> pl.Dat
         pl.Series("fragilidad_inf90", inferior),
         pl.Series("fragilidad_sup90", superior),
     )
+
+
+def riesgo_relativo(
+    filas: pl.DataFrame,
+    covariables: pl.DataFrame,
+    coeficientes: pl.DataFrame,
+    previas: pl.DataFrame,
+) -> Vector:
+    """μ_is / μ̄_g de cada fila (gsis_id, temporada, grupo), en el orden de `filas`.
+
+    μ_is usa las covariables de esa temporada; en las de prueba, covariables.parquet
+    ya trae el rol de la última temporada de entrenamiento.
+    """
+    constantes = coeficientes.filter(pl.col("parametro") == "constante").select(
+        "grupo", pl.col("beta").alias("constante")
+    )
+    pendientes = dict(
+        coeficientes.filter(pl.col("parametro") != "constante")
+        .select("parametro", "beta")
+        .iter_rows()
+    )
+    datos = (
+        filas.select("gsis_id", "temporada", "grupo")
+        .join(
+            covariables.select("gsis_id", "temporada", *PENDIENTES),
+            on=["gsis_id", "temporada"],
+            how="left",
+            maintain_order="left",
+        )
+        .join(constantes, on="grupo", how="left", maintain_order="left")
+        .join(previas.select("grupo", "tasa_media"), on="grupo", how="left", maintain_order="left")
+    )
+    faltan = datos.null_count().sum_horizontal().item()
+    if faltan:
+        raise ValueError(f"m3x: {faltan} valores faltantes al predecir (covariables o grupo)")
+    eta = datos["constante"].to_numpy() + matriz(datos) @ np.array(
+        [pendientes[p] for p in PENDIENTES]
+    )
+    return np.exp(eta) / datos["tasa_media"].to_numpy()
 
 
 def ejecutar(config: Config) -> None:

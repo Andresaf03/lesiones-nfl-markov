@@ -65,6 +65,7 @@ def test_cadenas_completas_filtra_y_cuenta_semanas_cubiertas() -> None:
             "cadena": ["a"] * 4 + ["b"] * 3 + ["c"] * 3,
             "paso": [0, 1, 2, 3, 0, 1, 2, 0, 1, 2],
             "gsis_id": ["p1"] * 4 + ["p2"] * 3 + ["p3"] * 3,
+            "temporada": [2024] * 10,
             "grupo_posicion": ["WR"] * 10,
             "semana": [1, 2, 3, 4, 1, 2, 3, 5, 6, 7],
             "estado": ["F", "S", "R", "R", "S", "S", "X", "S", "F", "S"],
@@ -87,3 +88,32 @@ def test_cadenas_completas_filtra_y_cuenta_semanas_cubiertas() -> None:
     assert va.cadenas_completas(prueba, CONFIG).select(
         "cadena", "estado", "horizonte", "observadas"
     ).rows() == [("a", "F", 3, 2)]
+
+
+def test_multiplicador_m3x_vale_uno_para_el_jugador_tipico() -> None:
+    # El riesgo de referencia del grupo (26 años, sin rol previo, no novato) es su μ media:
+    # sin historial y en la referencia, f = 1; con historial, f = E[u_i]; 4 años más, e^{4 β_edad}.
+    coeficientes = pl.DataFrame(
+        {
+            "parametro": ["constante", "edad", "rol_previo", "novato"],
+            "grupo": ["WR", None, None, None],
+            "beta": [np.log(0.06), 0.03, 0.5, -0.1],
+        }
+    )
+    previas = pl.DataFrame({"grupo": ["WR"], "tasa_media": [0.06]})
+    jugadores = ["nuevo", "conocido", "mayor"]
+    covariables = pl.DataFrame(
+        {
+            "gsis_id": jugadores,
+            "temporada": [2024] * 3,
+            "edad": [26.0, 26.0, 30.0],
+            "rol_previo": [0.0] * 3,
+            "novato": [False] * 3,
+        }
+    )
+    # Filas en otro orden que las covariables: el multiplicador sigue el de la tabla.
+    tabla = pl.DataFrame(
+        {"gsis_id": jugadores[::-1], "temporada": [2024] * 3, "grupo_posicion": ["WR"] * 3}
+    )
+    f = va.multiplicador_m3x(tabla, {"conocido": 1.4}, covariables, coeficientes, previas)
+    np.testing.assert_allclose(f, [np.exp(0.03 * 4), 1.4, 1.0])

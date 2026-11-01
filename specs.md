@@ -189,7 +189,7 @@ $$n_{is} \sim \text{Poisson}(u_i\, e_{is}\, \mu_{is}), \qquad \log \mu_{is} = \b
 
 **H6:** la propensión persiste después de controlar edad y rol. Se reporta la razón de verosimilitud de las pendientes (χ²₃), la de $a_g \to \infty$ por grupo, volviendo a ajustar las pendientes (mezcla ½χ²₀ + ½χ²₁), y, como tamaño del efecto, la fracción de la varianza de la fragilidad que explican edad y rol, $1 - CV^2_{v2}/CV^2_{v1}$.
 
-**Validación.** M2+M3x entra a H5 junto a los otros modelos, sin fuga: en 2024 y 2025 la edad es la de esa temporada y el rol es el de la última temporada de entrenamiento del jugador.
+**Validación.** M2+M3x entra a H5 junto a los otros modelos, sin fuga: en 2024 y 2025 la edad es la de esa temporada y el rol es el de 2023, la última temporada de entrenamiento.
 
 **Criterio de entrega (E7.7, 4 de noviembre).** La v2 sustituye a la v1 en la entrega solo si:
 

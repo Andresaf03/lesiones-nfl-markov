@@ -13,6 +13,11 @@ absorbe la diferencia. La incertidumbre sale de muestrear P_g ~ Dirichlet y
 λ_j ~ Gamma a la vez; la prima con recargo es el percentil
 config.percentil_recargo de esas muestras.
 
+Con M3x (v2) f = u_i · μ_i / μ̄_g: u_i ~ Gamma posterior de lesiones.m3x y μ_i / μ̄_g
+el riesgo de su edad y rol. Usa las mismas muestras de P que la v1, así que la
+diferencia entre las dos primas es solo la fragilidad, y sortea u_i con
+config.semilla_m3x para no mover los sorteos de la v1.
+
 Usamos Markov y no semi-Markov porque, aunque H3 rechaza la falta de memoria,
 el riesgo por duración apenas cambia las semanas esperadas (ver
 lesiones.hipotesis y semi_markov.parquet).
@@ -20,7 +25,10 @@ lesiones.hipotesis y semi_markov.parquet).
 Salidas en datos/procesados/:
     semanas_esperadas.parquet  grupo, estado_inicial, horizonte, media e IC90 de
                                disponibles, cubiertas y fuera del roster
-    primas.parquet             jugadores de ejemplo: salario, fragilidad, prima
+    primas.parquet             jugadores de ejemplo: salario, fragilidad, prima; y
+                               en la v2 la misma prima con M3x para 2024 (edad de
+                               2024 y rol de 2023): propension_m3x, riesgo_m3x,
+                               fragilidad_m3x y prima_*_m3x
     analisis_cadena.parquet    primer paso, P(R) y matriz fundamental por grupo
                                (lesiones.absorcion)
 """
@@ -33,7 +41,7 @@ import numpy as np
 import polars as pl
 
 from estocastico.config import Config
-from estocastico.lesiones import absorcion, ajuste
+from estocastico.lesiones import absorcion, ajuste, m3x
 from estocastico.nucleo import Matriz, Vector, bayes
 
 log = logging.getLogger(__name__)
@@ -151,21 +159,29 @@ def elegir_ejemplos(fragilidad: pl.DataFrame, contratos: pl.DataFrame) -> pl.Dat
     return pl.concat(elegidos)
 
 
+def prima(P: np.ndarray, f: Vector, salario: float, config: Config) -> dict[str, float]:
+    """Prima de una temporada, comprada sano antes de la semana 1, con P (n, m, m) y f (n,)."""
+    resultado = semanas(con_fragilidad(P, f, config), config.estados.indice("S"), TEMPORADA, config)
+    pago_por_partido = salario / TEMPORADA
+    primas = resultado["cubiertas"] * pago_por_partido
+    return {
+        **resumen(resultado["cubiertas"], "cubiertas", config),
+        "prima_pura": float(primas.mean()),
+        "prima_recargada": float(np.quantile(primas, config.percentil_recargo)),
+        "tasa_prima": float(primas.mean() / salario),
+    }
+
+
 def prima_jugador(
     jugador: dict[str, object],
-    alpha: Matriz,
+    P: np.ndarray,
     previa: dict[str, float],
     rng: np.random.Generator,
     config: Config,
 ) -> dict[str, object]:
-    """Distribución de la prima de una temporada, comprada sano antes de la semana 1."""
-    n = config.n_muestras_posterior
-    P = muestras_grupo(alpha, n, rng, config)
+    """Distribución de la prima con M3: P muestreada de su grupo y λ_j de su posterior."""
     a_post, b_post = jugador["a_post"], jugador["b_post"]
-    f = rng.gamma(a_post, 1 / b_post, size=n) / (previa["a"] / previa["b"])
-    resultado = semanas(con_fragilidad(P, f, config), config.estados.indice("S"), TEMPORADA, config)
-    pago_por_partido = float(jugador["salario"]) / TEMPORADA
-    primas = resultado["cubiertas"] * pago_por_partido
+    f = rng.gamma(a_post, 1 / b_post, size=len(P)) / (previa["a"] / previa["b"])
     return {
         "perfil": jugador["perfil"],
         "nombre": jugador["nombre"],
@@ -174,10 +190,27 @@ def prima_jugador(
         "exposicion": jugador["exposicion"],
         "lesiones": jugador["lesiones"],
         "fragilidad": jugador["fragilidad"],
-        **resumen(resultado["cubiertas"], "cubiertas", config),
-        "prima_pura": float(primas.mean()),
-        "prima_recargada": float(np.quantile(primas, config.percentil_recargo)),
-        "tasa_prima": float(primas.mean() / float(jugador["salario"])),
+        **prima(P, f, float(jugador["salario"]), config),
+    }
+
+
+def prima_jugador_m3x(
+    jugador: dict[str, object],
+    P: np.ndarray,
+    propension: dict[str, float],
+    riesgo: float,
+    rng: np.random.Generator,
+    config: Config,
+) -> dict[str, float]:
+    """La misma prima con M3x: f = u_i · riesgo, con u_i ~ Gamma(a_post, b_post) de M3x."""
+    a_post, b_post = propension["a_post"], propension["b_post"]
+    f = rng.gamma(a_post, 1 / b_post, size=len(P)) * riesgo
+    resultado = prima(P, f, float(jugador["salario"]), config)
+    return {
+        "propension_m3x": a_post / b_post,
+        "riesgo_m3x": riesgo,
+        "fragilidad_m3x": a_post / b_post * riesgo,
+        **{f"{c}_m3x": resultado[c] for c in ("prima_pura", "prima_recargada", "tasa_prima")},
     }
 
 
@@ -199,9 +232,16 @@ def registrar_temporada(tabla: pl.DataFrame) -> None:
 
 
 def primas_ejemplo(
-    alphas: dict[str, Matriz], rng: np.random.Generator, config: Config
+    alphas: dict[str, Matriz],
+    rng: np.random.Generator,
+    rng_m3x: np.random.Generator,
+    config: Config,
 ) -> pl.DataFrame:
-    """Prima de una temporada para los jugadores de ejemplo (elegir_ejemplos)."""
+    """Prima de una temporada para los jugadores de ejemplo (elegir_ejemplos), con M3 y M3x.
+
+    La de M3x es para la primera temporada de prueba (2024), con su edad de ese año
+    y el rol de covariables.parquet, que es el de 2023.
+    """
     procesados = config.rutas.procesados
     fragilidad = pl.read_parquet(procesados / "m3_fragilidad.parquet")
     previas = {
@@ -209,12 +249,25 @@ def primas_ejemplo(
         for fila in pl.read_parquet(procesados / "m3_previas.parquet").iter_rows(named=True)
     }
     ejemplos = elegir_ejemplos(fragilidad, contratos_vigentes(config))
-    return pl.DataFrame(
-        [
-            prima_jugador(jugador, alphas[jugador["grupo"]], previas[jugador["grupo"]], rng, config)
-            for jugador in ejemplos.iter_rows(named=True)
-        ]
+    propension = {
+        fila["gsis_id"]: fila
+        for fila in pl.read_parquet(procesados / "m3x_fragilidad.parquet").iter_rows(named=True)
+    }
+    riesgo = m3x.riesgo_relativo(
+        ejemplos.select("gsis_id", "grupo", temporada=pl.lit(config.muestra.prueba[0])),
+        pl.read_parquet(procesados / "covariables.parquet"),
+        pl.read_parquet(procesados / "m3x_coeficientes.parquet"),
+        pl.read_parquet(procesados / "m3x_previas.parquet"),
     )
+    filas = []
+    for jugador, r in zip(ejemplos.iter_rows(named=True), riesgo, strict=True):
+        grupo = jugador["grupo"]
+        P = muestras_grupo(alphas[grupo], config.n_muestras_posterior, rng, config)
+        filas.append(
+            prima_jugador(jugador, P, previas[grupo], rng, config)
+            | prima_jugador_m3x(jugador, P, propension[jugador["gsis_id"]], r, rng_m3x, config)
+        )
+    return pl.DataFrame(filas)
 
 
 def ejecutar(config: Config) -> None:
@@ -226,7 +279,7 @@ def ejecutar(config: Config) -> None:
     tabla.write_parquet(procesados / "semanas_esperadas.parquet")
     registrar_temporada(tabla)
 
-    primas = primas_ejemplo(alphas, rng, config)
+    primas = primas_ejemplo(alphas, rng, np.random.default_rng(config.semilla_m3x), config)
     primas.write_parquet(procesados / "primas.parquet")
     columnas = ["perfil", "nombre", "grupo", "salario", "fragilidad", "cubiertas_media"]
     with pl.Config(tbl_width_chars=200, tbl_cols=12, tbl_hide_dataframe_shape=True):
