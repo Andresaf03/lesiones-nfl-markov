@@ -1,10 +1,14 @@
-"""Etapa `hipotesis`: H1 a H4 (H5 vive en `validacion`).
+"""Etapa `hipotesis`: H1 a H4 y H6 (H5 vive en `validacion`).
 
     H1  Markov de orden 1 contra orden 2       nucleo.markov.razon_verosimilitud_orden
     H2  homogeneidad: semanas 1-9 contra 10+   nucleo.markov.homogeneidad_por_fila
     H3  permanencias geométricas por estado    nucleo.poisson.prueba_geometrica
     H4  propensión individual, por grupo       nucleo.poisson.prueba_dispersion y
                                                prueba_poisson_vs_binomial_negativa
+    H6  (v2) la propensión persiste tras edad   nucleo.regresion con lesiones.m3x
+        y rol: pendientes = 0 (χ²_3) y, por
+        grupo, a_g = ∞ con β reajustado
+        (½χ²_0 + ½χ²_1)
 
 Con más de 180 mil transiciones casi cualquier diferencia es significativa, así
 que cada prueba reporta también el tamaño del efecto:
@@ -16,6 +20,8 @@ que cada prueba reporta también el tamaño del efecto:
             si hace falta un semi-Markov.
     H4      D / gl (índice de dispersión; 1 es Poisson puro) y CV = 1/√a, la
             variación relativa de la tasa de lesión entre jugadores del grupo.
+    H6      la varianza de la propensión que explican edad y rol (pendientes) y
+            el CV que queda en cada grupo después de ellas.
 
 En H3 el riesgo constante q̂ se ajusta a las mismas rachas que el riesgo por
 duración. Las rachas que empiezan en la primera semana de una cadena se
@@ -37,10 +43,11 @@ import logging
 
 import numpy as np
 import polars as pl
+from scipy.stats import chi2
 
 from estocastico.config import Config
-from estocastico.lesiones import actuarial, ajuste
-from estocastico.nucleo import markov, poisson
+from estocastico.lesiones import actuarial, ajuste, m3x
+from estocastico.nucleo import markov, poisson, regresion
 
 log = logging.getLogger(__name__)
 
@@ -49,6 +56,7 @@ SEMANA_CORTE = 10  # H2: semanas 1 a 9 contra 10 en adelante
 MAX_DURACION = 8  # H3: las duraciones de 8 semanas o más se juntan
 MIN_OBSERVACIONES = 200  # H1: mínimo para mostrar una probabilidad condicional
 NATS = "nats por transición"
+VARIANZA_EXPLICADA = "varianza explicada"
 CAMBIO_SEMANAS = "cambio en semanas"
 
 
@@ -189,8 +197,43 @@ def h4_propension(estados: pl.DataFrame, config: Config) -> list[dict[str, objec
     return sorted(salida, key=lambda fila: str(fila["detalle"]))
 
 
+def h6_covariables(
+    estados: pl.DataFrame, covariables: pl.DataFrame, config: Config
+) -> list[dict[str, object]]:
+    """¿La propensión de H4 persiste después de controlar edad, rol previo y novato?
+
+    Primero, si las pendientes de M3x son 0 (entonces M3x es M3). Después, por
+    grupo, si a_g = ∞: que no quede variación entre jugadores una vez que se
+    conocen su edad y su rol. La nula vuelve a ajustar β y las otras a.
+    """
+    datos = m3x.preparar(m3x.jugador_temporadas(estados, covariables, config))
+    completo, base = m3x.ajustar(datos)
+    previas = m3x.previas(datos, completo, base)
+    g2 = 2 * (completo.log_verosimilitud - base.log_verosimilitud)
+    gl = len(m3x.PENDIENTES)
+    salida = [
+        resultado(
+            "H6",
+            "pendientes de edad, rol previo y novato",
+            g2,
+            gl,
+            float(chi2.sf(g2, gl)),
+            m3x.varianza_explicada_total(previas),
+            VARIANZA_EXPLICADA,
+        )
+    ]
+    for g, (grupo, jugadores) in enumerate(previas.select("grupo", "jugadores").iter_rows()):
+        nula = regresion.ajustar(datos.panel, sin_fragilidad={g})
+        lr = max(0.0, 2 * (completo.log_verosimilitud - nula.log_verosimilitud))
+        detalle = f"fragilidad con edad y rol {grupo} ({jugadores:,} jugadores)"
+        cv = 1 / np.sqrt(completo.a[g])
+        salida.append(resultado("H6", detalle, lr, 1, poisson.valor_p_frontera(lr), cv, "CV"))
+    return salida
+
+
 def ejecutar(config: Config) -> None:
     estados = ajuste.entrenamiento(config)
+    covariables = pl.read_parquet(config.rutas.procesados / "covariables.parquet")
     h3, riesgo, semi = h3_permanencias(estados, config)
     tabla = pl.DataFrame(
         [
@@ -198,6 +241,7 @@ def ejecutar(config: Config) -> None:
             *h2_homogeneidad(estados, config),
             *h3,
             *h4_propension(estados, config),
+            *h6_covariables(estados, covariables, config),
         ]
     )
     procesados = config.rutas.procesados

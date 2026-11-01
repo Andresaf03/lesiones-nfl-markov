@@ -196,21 +196,26 @@ def resumir(p_liga: Matriz, grupos: Mapping[str, Matriz], m2: AjusteM2, config: 
         )
 
 
-def lesiones_por_jugador(estados: pl.DataFrame, config: Config) -> pl.DataFrame:
-    """Por jugador: grupo más frecuente, lesiones (S → L, F o R) y exposición (pasos desde S)."""
+def lesiones_por_jugador(
+    estados: pl.DataFrame, config: Config, por: tuple[str, ...] = ("gsis_id",)
+) -> pl.DataFrame:
+    """Por jugador: grupo más frecuente, lesiones (S → L, F o R) y exposición (pasos desde S).
+
+    `por` cambia la unidad; M3x cuenta por ("gsis_id", "temporada").
+    """
     desde_sano = (
         estados.sort("cadena", "paso")
         .with_columns(pl.col("estado").shift(-1).over("cadena").alias("destino"))
         .filter(pl.col("estado") == "S", pl.col("destino").is_not_null())
     )
     return (
-        desde_sano.group_by("gsis_id")
+        desde_sano.group_by(*por)
         .agg(
             pl.col("grupo_posicion").mode().sort().first().alias("grupo"),
             pl.col("destino").is_in(config.estados.lesion).sum().cast(pl.Int64).alias("lesiones"),
             pl.len().cast(pl.Int64).alias("exposicion"),
         )
-        .sort("gsis_id")
+        .sort(*por)
     )
 
 

@@ -10,7 +10,7 @@ ayuda:
 	@echo "make pruebas       corre las pruebas de codigo/tests"
 	@echo "make datos         descarga nflverse a datos/crudos"
 	@echo "make estados       construye jugador-semana -> estado y covariables"
-	@echo "make modelos       ajuste, hipotesis, actuarial y validacion"
+	@echo "make modelos       ajuste, m3x, hipotesis, actuarial y validacion"
 	@echo "make figuras       figuras y tablas en resultados/"
 	@echo "make codigo        todas las etapas de codigo en orden"
 	@echo "make documento     compila documento/build/main.pdf"
@@ -34,6 +34,7 @@ estados:
 
 modelos:
 	$(CLI) ajustar
+	$(CLI) m3x
 	$(CLI) hipotesis
 	$(CLI) actuarial
 	$(CLI) validar

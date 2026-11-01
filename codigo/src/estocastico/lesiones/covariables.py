@@ -57,6 +57,8 @@ def rol_por_temporada(snaps: pl.DataFrame) -> pl.DataFrame:
         .with_columns(pl.col("offense_pct", "defense_pct", "st_pct").fill_null(0).clip(0, 1))
         .group_by("pfr_player_id", "season", "week")
         .agg(pl.col("offense_pct", "defense_pct", "st_pct").max())
+        # Orden fijo: la media de abajo suma en este orden y así no cambia en el último bit.
+        .sort("pfr_player_id", "season", "week")
     )
     return (
         por_partido.group_by("pfr_player_id", "season")
@@ -141,7 +143,10 @@ def ejecutar(config: Config) -> None:
         )
     )
     validar(tabla)
-    tabla.write_parquet(config.rutas.procesados / "covariables.parquet")
+    # Los joins no conservan el orden: se fija para que el archivo sea el mismo en cada corrida.
+    tabla.sort("gsis_id", "temporada").write_parquet(
+        config.rutas.procesados / "covariables.parquet"
+    )
     log.info(
         "%s jugador-temporadas; novatos %s; edad imputada %d; rol imputado %d; "
         "sin snaps la temporada anterior (rol 0, sin ser novatos) %s",

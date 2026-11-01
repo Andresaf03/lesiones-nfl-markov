@@ -185,9 +185,9 @@ $$n_{is} \sim \text{Poisson}(u_i\, e_{is}\, \mu_{is}), \qquad \log \mu_{is} = \b
 - La posterior de cada jugador es conjugada, $\text{Gamma}(a_g + N_i, a_g + M_i)$, con $N_i$ lesiones y $M_i = \sum_s e_{is}\mu_{is}$ lesiones esperadas. Su media es la razón observado/esperado con credibilidad $Z = M_i/(M_i + a_g)$.
 - Con las pendientes en cero es exactamente M3.
 
-**Covariables** (definición y cobertura en `docs/covariables.md`): edad al 1 de septiembre de la temporada; rol como el promedio del % de snaps de la temporada anterior (`st_pct` para ST, el mayor entre ofensiva y defensiva para los demás); novato si no estuvo en ningún roster la temporada anterior. Datos de `nflreadpy.load_players` y `load_snap_counts`.
+**Covariables** (definición y cobertura en `docs/covariables.md`): edad al 1 de septiembre de la temporada; rol como el promedio del % de snaps de la temporada anterior, en los partidos que jugó (`st_pct` para ST, el mayor entre ofensiva y defensiva para los demás); novato si es su primera temporada (`rookie_season`). Datos de `nflreadpy.load_players` y `load_snap_counts`.
 
-**H6:** la propensión persiste después de controlar edad y rol. Se reporta la razón de verosimilitud de las pendientes (χ²₃), la de $a_g \to \infty$ por grupo (mezcla ½χ²₀ + ½χ²₁) y, como tamaño del efecto, la fracción de la varianza de la fragilidad que explican edad y rol, $1 - CV^2_{v2}/CV^2_{v1}$.
+**H6:** la propensión persiste después de controlar edad y rol. Se reporta la razón de verosimilitud de las pendientes (χ²₃), la de $a_g \to \infty$ por grupo, volviendo a ajustar las pendientes (mezcla ½χ²₀ + ½χ²₁), y, como tamaño del efecto, la fracción de la varianza de la fragilidad que explican edad y rol, $1 - CV^2_{v2}/CV^2_{v1}$.
 
 **Validación.** M2+M3x entra a H5 junto a los otros modelos, sin fuga: en 2024 y 2025 la edad es la de esa temporada y el rol es el de la última temporada de entrenamiento del jugador.
 
