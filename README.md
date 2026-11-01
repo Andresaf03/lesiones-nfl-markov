@@ -169,7 +169,9 @@ Hall y Griliches (1984), con verosimilitud cerrada y posterior conjugada.
 | Novato | primera temporada | 0.99 | 0.93 a 1.07 |
 
 Edad y rol explican el 13 % de la varianza de la propensión, de 3 % en LB a 26 % en QB, y la
-propensión que queda sigue siendo significativa en las nueve posiciones (H6, p ≤ 0.002). Fuera de
+propensión que queda sigue siendo significativa en las nueve posiciones (H6, p ≤ 0.002). Como el rol
+es el de la temporada anterior y la exposición sigue en semanas, ese 13 % es más bien un piso de lo
+que explica la carga de juego. Fuera de
 muestra M2+M3x casi no cambia la predicción (0.008 semanas menos de error, IC90 de −0.001 a 0.018).
 Donde sí cambia es en la prima de un veterano titular: con M3x la fragilidad de Stafford es su
 propensión, 1.98, por el riesgo de su edad y su rol, 1.52, y su prima pasa de 14.7 % a 16.8 % del

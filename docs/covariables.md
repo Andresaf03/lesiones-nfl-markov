@@ -36,10 +36,10 @@ El de la misma temporada no se conoce cuando se vende la póliza, antes de la se
 |---|---:|---|
 | Sin fecha de nacimiento | 25 | mediana de edad de su grupo y temporada |
 | Sin id de PFR y sin ser novato | 54 | media de rol de los veteranos de su grupo y temporada |
-| Sin snaps la temporada anterior, sin ser novato | 1,875 | rol 0: estuvo fuera o no jugó |
+| Sin snaps en la temporada del rol, sin ser novato | 2,157 | rol 0: estuvo fuera o no jugó (en 2025 la temporada del rol es 2023, así que aquí también entran los novatos de 2024) |
 | Novatos | 3,182 | rol 0 por definición |
 
-Son 18,356 jugador-temporadas en total. Las columnas `edad_imputada` y `rol_imputado` marcan lo imputado.
+Son 18,356 jugador-temporadas en total. Las columnas `edad_imputada` y `rol_imputado` marcan lo imputado. `covariables.validar_cobertura` detiene la etapa si en alguna temporada menos de la mitad de los veteranos tiene rol positivo (hoy son de 75% a 92%), lo que indicaría que se rompió el cruce de ids, o si más del 2% de las edades se imputan, lo que indicaría que la tabla de jugadores quedó vieja.
 
 ### 4. La edad entra lineal
 

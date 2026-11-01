@@ -37,6 +37,11 @@ log = logging.getLogger(__name__)
 
 GRUPO_ESPECIALES = "ST"  # su carga se mide con los snaps de equipos especiales
 EDAD_MINIMA, EDAD_MAXIMA = 19, 50  # Vinatieri pateó en 2019 con 46; fuera de esto, el dato está mal
+# Guardas de cobertura con margen amplio: solo saltan si se rompe el cruce de ids o la tabla
+# de jugadores queda vieja. Hoy los veteranos con rol > 0 son de 75% a 92% por temporada y las
+# edades imputadas, 0.14% de las filas.
+ROL_POSITIVO_MINIMO = 0.5
+EDAD_IMPUTADA_MAXIMA = 0.02
 
 
 def jugador_temporada(estados: pl.DataFrame) -> pl.DataFrame:
@@ -137,6 +142,28 @@ def validar(tabla: pl.DataFrame) -> None:
         raise ValueError("covariables: rol fuera de [0, 1]")
 
 
+def validar_cobertura(tabla: pl.DataFrame) -> None:
+    """Guardas de escala para los datos reales; en una tabla de juguete no aplican."""
+    # Si los ids de PFR dejan de cruzar, todo veterano queda con rol 0 y el rango no lo detecta.
+    rol_positivo = (
+        tabla.filter(~pl.col("novato"))
+        .group_by("temporada")
+        .agg((pl.col("rol_previo") > 0).mean().alias("fraccion"))
+        .filter(pl.col("fraccion") < ROL_POSITIVO_MINIMO)
+    )
+    if rol_positivo.height:
+        raise ValueError(
+            f"covariables: pocos veteranos con rol > 0 en {sorted(rol_positivo['temporada'])}; "
+            "revisar el cruce de snap_counts con players"
+        )
+    # Quien falta en players (tabla vieja) llega sin fecha de nacimiento ni temporada de novato.
+    if tabla["edad_imputada"].mean() > EDAD_IMPUTADA_MAXIMA:
+        raise ValueError(
+            "covariables: demasiadas edades imputadas; borrar datos/crudos/players.parquet "
+            "y volver a descargar"
+        )
+
+
 def ejecutar(config: Config) -> None:
     crudos = config.rutas.crudos
     estados = pl.read_parquet(config.rutas.procesados / "estados.parquet")
@@ -149,6 +176,7 @@ def ejecutar(config: Config) -> None:
         )
     )
     validar(tabla)
+    validar_cobertura(tabla)
     # Los joins no conservan el orden: se fija para que el archivo sea el mismo en cada corrida.
     tabla.sort("gsis_id", "temporada").write_parquet(
         config.rutas.procesados / "covariables.parquet"

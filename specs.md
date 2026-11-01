@@ -193,9 +193,9 @@ $$n_{is} \sim \text{Poisson}(u_i\, e_{is}\, \mu_{is}), \qquad \log \mu_{is} = \b
 
 **Criterio de entrega (E7.7, 4 de noviembre).** La v2 sustituye a la v1 en la entrega solo si:
 
-- [ ] E7.1 a E7.6 tienen commit y todas las pruebas pasan.
-- [ ] Las cifras de la v1 (M1, M2, M3, H1 a H5 y primas) salen idénticas: `git diff v1.0 -- resultados/` solo muestra lo nuevo.
-- [ ] Documento y láminas compilan sin cajas desbordadas ni referencias indefinidas.
-- [ ] El guion sigue cabiendo en 20 minutos.
+- [x] E7.1 a E7.6 tienen commit y todas las pruebas pasan.
+- [x] Las cifras de la v1 (M1, M2, M3, H1 a H5 y primas) salen idénticas: `git diff v1.0 -- resultados/` solo muestra lo nuevo.
+- [x] Documento y láminas compilan sin cajas desbordadas ni referencias indefinidas.
+- [x] El guion sigue cabiendo en 20 minutos.
 
 Si algo falla, se entrega `v1.0` y la rama `v2` queda para después. Un resultado nulo (edad y rol no explican nada) no es motivo para descartarla: también es un hallazgo.
