@@ -43,3 +43,19 @@ Si $N \mid \lambda \sim \Pois(\lambda e)$ y $\lambda \sim \Gam(a, b)$, el poster
   \left(\frac{b}{b+e}\right)^{a} \left(\frac{e}{b+e}\right)^{n},
 \]
 que es la binomial negativa con media $a e/b$ y varianza $a e/b\,(1 + e/b)$, mayor que la media. Esa sobredispersión es la que contrasta H4 \parencite{greenwood1920}.
+
+\subsection*{Regresión con fragilidad (M3x)}
+
+Si $n_{is} \mid u_i \sim \Pois(u_i e_{is} \mu_{is})$ son independientes entre temporadas y $u_i \sim \Gam(a, a)$, la verosimilitud conjunta del jugador es
+\[
+  \prod_s \frac{(u_i e_{is}\mu_{is})^{n_{is}} e^{-u_i e_{is}\mu_{is}}}{n_{is}!}
+  \cdot \frac{a^a}{\Gamma(a)}\, u_i^{a-1} e^{-a u_i}
+  = \prod_s \frac{(e_{is}\mu_{is})^{n_{is}}}{n_{is}!} \cdot \frac{a^a}{\Gamma(a)}\, u_i^{a + N_i - 1} e^{-(a + M_i) u_i},
+\]
+con $N_i = \sum_s n_{is}$ y $M_i = \sum_s e_{is}\mu_{is}$. Como función de $u_i$ es el núcleo de una $\Gam(a + N_i, a + M_i)$, que es la posterior. Integrando $u_i$, la marginal del jugador es
+\[
+  \prod_s \frac{(e_{is}\mu_{is})^{n_{is}}}{n_{is}!} \cdot
+  \frac{\Gamma(a + N_i)}{\Gamma(a)} \cdot \frac{a^a}{(a + M_i)^{a + N_i}},
+\]
+cuyo logaritmo, sumado sobre jugadores, es la función que maximizamos en $\beta$ y $a_g$ \parencite{hausman1984}. La media posterior es $(a + N_i)/(a + M_i) = Z\, N_i/M_i + (1 - Z)$ con $Z = M_i/(M_i + a)$. Con una sola temporada y sin pendientes, $\mu$ es constante y la marginal es la binomial negativa de la sección anterior con $b = a/\mu$, así que M3x contiene a M3. Cuando $a \to \infty$ la fragilidad desaparece y la marginal tiende a la de Poisson, que es la hipótesis nula de H6 en cada posición; como está en la frontera del espacio de parámetros, su valor p usa la mezcla de \textcite{self1987}.
+

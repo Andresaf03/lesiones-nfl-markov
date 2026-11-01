@@ -10,18 +10,19 @@ Una fila por lámina de `main.tex`. Los tiempos suman 20 minutos y se ajustan de
 | 4 | La propuesta | 1.0 | 3.5 | Cadena actuarial más dos capas bayesianas conjugadas |
 | 5 | Datos | 1.0 | 4.5 | nflverse; por qué fuera 2016 y 2020; son reportes, no diagnósticos |
 | 6 | Los estados | 1.5 | 6.0 | S, L, F, R y X: la cadena de incapacidad de actuaría |
-| 7 | M1: la cadena de la liga | 1.5 | 7.5 | Primer paso: la reserva casi siempre cuesta el resto del año |
-| 8 | M2: credibilidad por posición | 1.5 | 9.0 | Las posiciones difieren en qué tan seguido se lesionan, no en cómo se recuperan |
-| 9 | M3: fragilidad Poisson-Gamma | 1.5 | 10.5 | El historial propio pesa solo cuando hay exposición suficiente |
-| 10 | ¿Se sostiene Markov? H1 a H3 | 2.0 | 12.5 | Se rechaza con efectos pequeños; el riesgo por duración casi no cambia las cifras |
-| 11 | ¿Existe el jugador propenso? H4 | 1.0 | 13.5 | Sí, en todas las posiciones |
-| 12 | La prima por posición | 1.5 | 15.0 | La respuesta para un jugador típico |
-| 13 | La prima por jugador | 1.5 | 16.5 | Vuelta a la lámina 2: la fragilidad explica la diferencia |
-| 14 | Validación fuera de muestra: H5 | 1.5 | 18.0 | Menos error, sin sesgo y bien calibrado frente a M0 |
-| 15 | Limitaciones | 1.0 | 19.0 | Sin maquillaje |
-| 16 | Conclusiones | 1.0 | 20.0 | *Injury prone* se vuelve una cantidad que se puede tarificar |
+| 7 | M1: la cadena de la liga | 1.25 | 7.25 | Primer paso: la reserva casi siempre cuesta el resto del año |
+| 8 | M2: credibilidad por posición | 1.25 | 8.5 | Las posiciones difieren en qué tan seguido se lesionan, no en cómo se recuperan |
+| 9 | M3: fragilidad Poisson-Gamma | 1.5 | 10.0 | El historial propio pesa solo cuando hay exposición suficiente |
+| 10 | ¿Se sostiene Markov? H1 a H3 | 1.5 | 11.5 | Se rechaza con efectos pequeños; el riesgo por duración casi no cambia las cifras |
+| 11 | ¿Existe el jugador propenso? H4 | 1.0 | 12.5 | Sí, en todas las posiciones |
+| 12 | ¿Propensión o edad y rol? H6 | 1.5 | 14.0 | Edad y rol suben el riesgo, pero la propensión persiste |
+| 13 | La prima por posición | 1.0 | 15.0 | La respuesta para un jugador típico |
+| 14 | La prima por jugador | 1.5 | 16.5 | Vuelta a la lámina 2: la fragilidad explica la diferencia |
+| 15 | Validación fuera de muestra: H5 | 1.5 | 18.0 | Menos error, sin sesgo y bien calibrado frente a M0 |
+| 16 | Limitaciones | 1.0 | 19.0 | Sin maquillaje |
+| 17 | Conclusiones | 1.0 | 20.0 | *Injury prone* se vuelve una cantidad que se puede tarificar |
 
-Las cuatro láminas de respaldo (derivaciones, primas de los jugadores de ejemplo, absorción por posición y validación) no cuentan en el tiempo y se usan solo si preguntan.
+La lámina 12 es de la v2. Para hacerle espacio, M1, M2, H1 a H3 y la prima por posición se acortaron; si en el ensayo sobra tiempo, se devuelve primero a H1 a H3. Las seis láminas de respaldo (derivaciones, primas de los jugadores de ejemplo, absorción por posición, H6 por posición, primas con M3x y validación) no cuentan en el tiempo y se usan solo si preguntan.
 
 ## Qué decir en cada lámina
 
@@ -45,20 +46,24 @@ Las cuatro láminas de respaldo (derivaciones, primas de los jugadores de ejempl
 
 **11. H4.** Si la tasa fuera común, la varianza sería igual a la media; en todas las posiciones es mayor. La binomial negativa gana y el valor p usa la mezcla de Self y Liang porque la nula está en la frontera. Advertir que la exposición está en semanas y no en jugadas.
 
-**12. Prima por posición.** Explicar la fórmula: salario por partido por las semanas esperadas en F o R, sumando probabilidades de ocupación. Leer los extremos y el valor de QB, que conecta con la lámina 2.
+**12. H6.** La pregunta natural después de H4: ¿el propenso es solo mayor o más titular que los demás? M3x mete edad, rol previo y novato en la tasa de lesión, y la fragilidad se queda con lo que sobra. En la figura, la edad sube el riesgo poco a poco y el rol pesa más. Pero juntas explican una parte pequeña de la variación entre jugadores, y la propensión persiste en todas las posiciones. Si preguntan por la predicción: fuera de muestra M3x casi no cambia nada; donde sí cambia es en la prima de un veterano titular (respaldo de primas con M3x).
 
-**13. Prima por jugador.** Volver a los dos QB. La posición es la misma, así que la diferencia sale toda de la fragilidad. El intervalo muestra la incertidumbre y el recargo la cobra, de modo que el precio sube donde hay menos información.
+**13. Prima por posición.** Explicar la fórmula: salario por partido por las semanas esperadas en F o R, sumando probabilidades de ocupación. Leer los extremos y el valor de QB, que conecta con la lámina 2.
 
-**14. Validación.** Primero el error de temporada, que es la métrica relevante para el seguro, con su intervalo bootstrap por jugador. Luego el sesgo: M0 subestima las semanas perdidas. En la figura, M2+M3 sigue la diagonal y M0 promete más disponibilidad de la que hay.
+**14. Prima por jugador.** Volver a los dos QB. La posición es la misma, así que la diferencia sale toda de la fragilidad. El intervalo muestra la incertidumbre y el recargo la cobra, de modo que el precio sube donde hay menos información.
 
-**15. Limitaciones.** Decirlas sin rodeos y en orden de importancia: reportes de los equipos, exposición en semanas, estancias mínimas de la reserva y el estado de salida que el seguro no cubre.
+**15. Validación.** Primero el error de temporada, que es la métrica relevante para el seguro, con su intervalo bootstrap por jugador. Luego el sesgo: M0 subestima las semanas perdidas. En la figura, M2+M3 sigue la diagonal y M0 promete más disponibilidad de la que hay. La línea de M2+M3x solo se menciona: con edad y rol el error es prácticamente el mismo.
 
-**16. Conclusiones.** Tres ideas: el modelo responde las dos preguntas, los supuestos se sostienen en lo que importa y gana fuera de muestra. Cerrar con la frase de la lámina: la etiqueta *injury prone* se vuelve una cantidad con incertidumbre que se puede tarificar.
+**16. Limitaciones.** Decirlas sin rodeos y en orden de importancia: reportes de los equipos, exposición en semanas (M3x controla el rol previo, no las jugadas de cada semana), estancias mínimas de la reserva y el estado de salida que el seguro no cubre.
+
+**17. Conclusiones.** Cuatro ideas: el modelo responde las dos preguntas, los supuestos se sostienen en lo que importa, la propensión persiste después de edad y rol, y gana fuera de muestra. Cerrar con la frase de la lámina: la etiqueta *injury prone* se vuelve una cantidad con incertidumbre que se puede tarificar.
 
 ## Preguntas probables
 
 - **¿Por qué Markov si se rechaza?** Por el tamaño del efecto: el riesgo por duración cambia poco las semanas esperadas. Lámina 10.
 - **¿Por qué no un modelo de aprendizaje automático?** Porque las preguntas son de tiempos y probabilidades de estado, que la cadena responde en forma cerrada y explicable. Además, el objetivo es tarificar con incertidumbre, no solo predecir.
 - **¿Cómo se eligieron los jugadores de ejemplo?** Con una regla fija en el código: estrella más frágil, estrella más durable, QB mejor pagado y RB mejor pagado. Respaldo de primas.
-- **¿Qué pasa con quienes salen del roster?** La validación los quita y renormaliza; el seguro no cubre esas salidas. Lámina 15.
+- **¿Qué pasa con quienes salen del roster?** La validación los quita y renormaliza; el seguro no cubre esas salidas. Lámina 16.
+- **¿No será que los propensos son los veteranos o los titulares?** Es justo H6: edad y rol suben el riesgo pero explican poco de la variación, y la propensión persiste. Lámina 12 y respaldo de H6.
+- **¿Por qué el rol de la temporada anterior y no el de la actual?** Porque el actual no se conoce al vender la póliza y depende de las lesiones de esa misma temporada; promediarlo sobre todos los partidos haría que una lesión bajara el rol.
 - **Derivaciones de primer paso, matriz fundamental o conjugados:** lámina de respaldo.

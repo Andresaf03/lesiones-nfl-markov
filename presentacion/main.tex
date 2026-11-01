@@ -116,6 +116,7 @@
         \item \emph{rosters} semanales
         \item calendario de partidos
         \item contratos (OverTheCap)
+        \item participación por jugada y edad (M3x)
       \end{itemize}
     \column{0.46\textwidth}
       \textbf{Muestra}
@@ -243,6 +244,22 @@
   \mensaje{La propensión existe en todas las posiciones; M3 la mide.}
 \end{frame}
 
+\begin{frame}{¿Propensión o edad y rol? H6}
+  \centering
+  \includegraphics[width=0.66\linewidth]{covariables}\\
+  \nota{M3x: la tasa depende de edad, rol previo y novato; la fragilidad es lo que sobra. Banda: IC90.}
+
+  \medskip
+  \raggedright
+  \begin{itemize}
+    \item Cada año multiplica el riesgo por \cifraEdadEfecto; jugar todas las jugadas, +\cifraRolPct.
+    \item Explican el \cifraVarianzaExplicada{} de la varianza de la propensión (de \cifraVarianzaExplicadaMin{} a \cifraVarianzaExplicadaMax).
+    \item La propensión persiste en \cifraHSeisRechazos{} de \cifraHSeisGrupos{} posiciones (valor p de a lo más \cifraHSeisPMax).
+  \end{itemize}
+
+  \mensaje{\emph{Injury prone} es en parte edad y carga de juego, pero sobre todo persiste.}
+\end{frame}
+
 \begin{frame}{La prima por posición}
   \[
     \text{prima pura} = \frac{\text{salario}}{\cifraTemporada} \sum_{k=1}^{\cifraTemporada} \Prob\big(X_k \in \{\estF, \estR\} \mid X_0 = \estS\big)
@@ -279,8 +296,9 @@
       \begin{itemize}
         \item M0: \cifraMaeMcero
         \item M2+M3: \cifraMaeModelo
+        \item M2+M3x: \cifraMaeMtresx{} \nota{(edad y rol, sin diferencia significativa)}
       \end{itemize}
-      Mejora de \cifraMejoraMae{} semanas, un \cifraMejoraMaePct{} (IC90 de \cifraMejoraMaeInf{} a \cifraMejoraMaeSup).
+      M2+M3 mejora a M0 en \cifraMejoraMae{} semanas, un \cifraMejoraMaePct{} (IC90 de \cifraMejoraMaeInf{} a \cifraMejoraMaeSup).
 
       \medskip
       M0 tiene un sesgo de \cifraSesgoMcero{} semanas; M2+M3 casi ninguno.
@@ -294,7 +312,7 @@
 \begin{frame}{Limitaciones}
   \begin{itemize}
     \item \textbf{Datos.} Reportes de los equipos, no diagnósticos. De 2017 a 2019 toda reserva cuenta como lesión, y entre el \cifraReservaNoMedicaMin{} y el \cifraReservaNoMedicaMax{} no lo son.
-    \item \textbf{Exposición.} Se mide en semanas y no en jugadas, así que la fragilidad mezcla físico y rol.
+    \item \textbf{Exposición.} Se mide en semanas y no en jugadas; M3x controla el rol previo, pero no las jugadas de cada semana.
     \item \textbf{Modelo.} La reserva tiene estancias mínimas; un semi-Markov sería más fiel, aunque cambia poco las cifras.
     \item \textbf{Salida.} $\estX$ junta cortes, retiros y \emph{practice squad}; el seguro no los cubre.
   \end{itemize}
@@ -304,6 +322,7 @@
   \begin{itemize}
     \item Una cadena de Markov con dos capas conjugadas responde las dos preguntas: semanas disponibles y prima.
     \item Los supuestos de Markov se rechazan con efectos pequeños; la propensión individual sí importa.
+    \item Edad y rol explican el \cifraVarianzaExplicada{} de la propensión: el resto persiste.
     \item Frente al porcentaje de juegos jugados, \cifraMejoraMaePct{} menos error y probabilidades calibradas.
   \end{itemize}
 
@@ -346,6 +365,22 @@
 
   \bigskip
   \nota{Primer paso entre quienes siguen en el roster; intervalos al 90\% del posterior de M2.}
+\end{frame}
+
+\begin{frame}{Respaldo: H6 por posición}
+  \centering
+  \resizebox{\linewidth}{!}{\tabla{m3x_propension}}
+
+  \bigskip
+  \resizebox{0.6\linewidth}{!}{\tabla{m3x_coeficientes}}
+\end{frame}
+
+\begin{frame}{Respaldo: primas con M3x}
+  \centering
+  \resizebox{\linewidth}{!}{\tabla{m3x_primas}}
+
+  \bigskip
+  \nota{Fragilidad M3x = propensión × riesgo de edad y rol relativo a la posición; edad de 2024 y rol de 2023.}
 \end{frame}
 
 \begin{frame}{Respaldo: validación}

@@ -35,6 +35,7 @@ La propuesta resuelve cada punto con una herramienta del curso:
 | M1 | cadena de Markov de la liga, por máxima verosimilitud | el estado actual importa |
 | M2 | Dirichlet por posición, con κ por fila estimado por Bayes empírico | credibilidad: cada posición se aleja de la liga según cuántos datos tiene |
 | M3 | fragilidad Gamma-Poisson por jugador | la propensión individual, con su incertidumbre |
+| M3x (v2) | regresión de Poisson con fragilidad: edad, rol previo y novato en la tasa | cuánto de la propensión es edad y carga de juego (H6) |
 
 Con la cadena se obtienen las semanas esperadas en cada estado, los tiempos de regreso por primer
 paso y la matriz fundamental $N = (I - Q)^{-1}$. La póliza paga salario/17 por cada semana en F o
@@ -151,6 +152,30 @@ Stafford y Mahomes juegan la misma posición, pero el primero cuesta 2.7 veces m
 salario. Esa es la etiqueta *injury prone* convertida en una cantidad con incertidumbre que se puede
 tarificar.
 
+### Edad y rol suben el riesgo, pero la propensión persiste (v2)
+
+La fragilidad de M3 compara a cada jugador con su posición, así que un veterano o un titular parece
+propenso aunque solo esté más expuesto. M3x pone en la tasa de lesión la edad, el rol de la temporada
+anterior (fracción de snaps en los partidos que jugó, de los *snap counts* de nflverse) y si es
+novato, y deja a la fragilidad lo que sobra. Es la regresión con efecto aleatorio Gamma de Hausman,
+Hall y Griliches (1984), con verosimilitud cerrada y posterior conjugada.
+
+![Riesgo semanal relativo según M3x contra la edad y contra el rol previo](resultados/figuras/png/covariables.png)
+
+| Covariable | Cambio | Riesgo × | IC90 |
+|---|---|---:|---:|
+| Edad | un año más | 1.025 | 1.017 a 1.033 |
+| Rol previo | de 0 a 100 % de los snaps | 1.70 | 1.58 a 1.83 |
+| Novato | primera temporada | 0.99 | 0.93 a 1.07 |
+
+Edad y rol explican el 13 % de la varianza de la propensión, de 3 % en LB a 26 % en QB, y la
+propensión que queda sigue siendo significativa en las nueve posiciones (H6, p ≤ 0.002). Fuera de
+muestra M2+M3x casi no cambia la predicción (0.008 semanas menos de error, IC90 de −0.001 a 0.018).
+Donde sí cambia es en la prima de un veterano titular: con M3x la fragilidad de Stafford es su
+propensión, 1.98, por el riesgo de su edad y su rol, 1.52, y su prima pasa de 14.7 % a 16.8 % del
+salario, porque la credibilidad encoge su historial hacia el riesgo de un veterano titular y no
+hacia el promedio de los QB.
+
 ### Fuera de muestra, el modelo le gana al porcentaje de juegos jugados
 
 Los modelos se entrenan hasta 2023 y se evalúan en 2024 y 2025, con 63,782 transiciones y 3,559
@@ -162,6 +187,7 @@ cadenas de temporada completa.
 | M1 | −0.156 | 0.037 | 2.53 | 0.08 |
 | M2 | −0.155 | 0.037 | 2.50 | 0.08 |
 | M2+M3 | −0.154 | 0.037 | 2.47 | 0.05 |
+| M2+M3x (v2) | −0.154 | 0.037 | 2.46 | 0.05 |
 
 El error de las semanas perdidas en una temporada baja de 3.38 a 2.47, un 27 % (IC90 bootstrap por
 jugador de la mejora: 0.81 a 1.01 semanas). M0 subestima las semanas perdidas por casi una semana
@@ -176,7 +202,7 @@ sigue la diagonal.
 ## Datos y decisiones
 
 Todo sale de [nflverse](https://github.com/nflverse) con `nflreadpy`: rosters semanales, reportes
-de lesiones, calendario y contratos. La muestra final tiene 267,853 semanas-jugador en 20,037
+de lesiones, calendario, contratos y, para M3x, *snap counts* y datos de jugadores. La muestra final tiene 267,853 semanas-jugador en 20,037
 cadenas de 5,892 jugadores.
 
 | Decisión | Elección | Por qué |
@@ -188,8 +214,10 @@ cadenas de 5,892 jugadores.
 | Reserva no médica | lista COVID y suspensiones cortan la cadena (censura) | una ausencia no es una lesión |
 | Grupo de posición | 9 grupos, fijados en la primera semana de la cadena | suficientes datos por grupo para la credibilidad |
 | Prior de M2 | κ por fila de origen, por Bayes empírico | cada fila tiene distinta cantidad de datos y distinta dispersión entre posiciones |
+| Rol de M3x | snaps de la temporada anterior, promediados en los partidos que jugó; en prueba, los de 2023 | el rol actual no se conoce al vender la póliza, y promediar sobre todos los partidos haría que una lesión bajara el rol |
+| Edad en M3x | lineal, centrada en 26 años | la joroba de la tasa cruda por edad desaparece al controlar el rol (G² = 0.2 del término cuadrático) |
 
-La regla de estados y su evidencia, tabla por tabla, están en [docs/estados.md](docs/estados.md).
+La regla de estados y su evidencia, tabla por tabla, están en [docs/estados.md](docs/estados.md); las covariables de M3x, en [docs/covariables.md](docs/covariables.md).
 
 ## Flujo
 
@@ -197,7 +225,12 @@ La regla de estados y su evidencia, tabla por tabla, están en [docs/estados.md]
 flowchart LR
     A[descargar<br/>nflreadpy] --> B[estados<br/>jugador-semana]
     B --> C[ajustar<br/>M1 M2 M3]
-    C --> D[hipotesis<br/>H1 a H4]
+    B --> J[covariables<br/>edad y rol]
+    J --> K[m3x<br/>fragilidad con covariables]
+    C --> K
+    K --> D[hipotesis<br/>H1 a H4 y H6]
+    K --> E
+    K --> F
     C --> E[actuarial<br/>semanas y prima]
     C --> F[validar<br/>H5 en 2024 y 2025]
     D --> G[figuras<br/>tablas y cifras]
@@ -246,16 +279,17 @@ validación y las tablas en casos que se resuelven a mano.
 ├── README.md, specs.md, PLAN.md, Makefile
 ├── docs/
 │   ├── estados.md            regla de estados y su evidencia
+│   ├── covariables.md        edad, rol previo y novato de M3x, y su evidencia
 │   └── opciones.md           opciones de proyecto evaluadas
 ├── codigo/                   proyecto uv (Python 3.12, Polars, NumPy, SciPy)
-│   ├── scripts/              EDA de estados
+│   ├── scripts/              EDA de estados y de covariables
 │   ├── tests/                pruebas de nucleo/ y lesiones/
 │   └── src/estocastico/
 │       ├── __main__.py       CLI por etapas
 │       ├── config.py         rutas, temporadas, estados, semilla
-│       ├── nucleo/           matemática genérica: markov, bayes, poisson
-│       └── lesiones/         aplicación NFL: descarga, estados, ajuste, hipótesis,
-│                             absorción, actuarial, validación, figuras
+│       ├── nucleo/           matemática genérica: markov, bayes, poisson, regresion
+│       └── lesiones/         aplicación NFL: descarga, estados, covariables, ajuste,
+│                             m3x, hipótesis, absorción, actuarial, validación, figuras
 ├── datos/                    crudos y procesados (no se versiona)
 ├── resultados/
 │   ├── figuras/              PDF para LaTeX y png/ para este README
@@ -273,8 +307,8 @@ genéricas. Para otro problema se reemplaza `lesiones/` y lo demás se queda igu
 - Los reportes de lesiones los publican los equipos, no son diagnósticos médicos, y *Questionable*
   puede tener un componente estratégico. De 2017 a 2019 toda reserva cuenta como lesión, lo que
   etiqueta mal entre el 2.3 % y el 5.4 % de ellas.
-- La exposición se mide en semanas, no en jugadas, así que la fragilidad mezcla lo físico con el rol
-  del jugador.
+- La exposición se mide en semanas, no en jugadas. M3x controla el rol de la temporada anterior,
+  pero no las jugadas de cada semana, así que la propensión que queda puede incluir algo de carga.
 - La cadena no modela la pretemporada: el regreso desde R y las semanas en el roster extrapolan lo
   que pasa dentro de una temporada.
 - X junta cortes, retiros y pasos al *practice squad*; el seguro no cubre esas salidas.
@@ -287,7 +321,7 @@ R en estados por duración.
 | Versión | Qué tiene | Dónde |
 |---|---|---|
 | v1.0 | M0 a M3, H1 a H5, prima y validación; documento y láminas completos | release [`v1.0`](https://github.com/Andresaf03/lesiones-nfl/releases/tag/v1.0), con los PDF adjuntos |
-| v2 (en curso) | M3x: fragilidad ajustada por edad y rol, y H6, ¿la propensión persiste? | rama `v2`; alcance en [`specs.md`](specs.md), sección 11 |
+| v2 | M3x: fragilidad ajustada por edad y rol, y H6, ¿la propensión persiste? Documento y láminas al día | rama `v2`; alcance en [`specs.md`](specs.md), sección 11; se decide si sustituye a v1.0 el 4 de noviembre |
 
 ## Entregables
 

@@ -1,6 +1,6 @@
 \section{Modelos implementados}\label{sec:modelos}
 
-Implementamos cuatro modelos de complejidad creciente. M0 es la práctica habitual y sirve de línea base; M1 es la cadena de Markov de toda la liga; M2 agrega la credibilidad por posición y M3 la fragilidad individual. Todos se ajustaron con las temporadas de entrenamiento y se evaluaron después en 2024 y 2025.
+Implementamos cuatro modelos de complejidad creciente. M0 es la práctica habitual y sirve de línea base; M1 es la cadena de Markov de toda la liga; M2 agrega la credibilidad por posición y M3 la fragilidad individual. Al final de la sección presentamos una extensión, M3x, que ajusta la fragilidad por la edad y el rol del jugador. Todos se ajustaron con las temporadas de entrenamiento y se evaluaron después en 2024 y 2025.
 
 \subsection{M0: porcentaje de semanas disponibles}
 
@@ -78,7 +78,7 @@ H3 es la prueba más informativa porque cada estado se comporta distinto (\cref{
   \label{fig:riesgo_permanencia}
 \end{figure}
 
-La \cref{tab:propension} muestra que H4 se rechaza en las nueve posiciones. El índice de dispersión va de \cifraDispersionMin{} a \cifraDispersionMax, es decir, las lesiones varían entre jugadores bastante más de lo que permitiría una tasa común, y la binomial negativa supera a Poisson con valores p de a lo más \cifraBinomialPMax. El jugador propenso existe. Sin embargo, como la exposición está medida en semanas y no en jugadas, parte de esa heterogeneidad puede venir del rol del jugador, ya que un titular participa en más jugadas por semana que un suplente.
+La \cref{tab:propension} muestra que H4 se rechaza en las nueve posiciones. El índice de dispersión va de \cifraDispersionMin{} a \cifraDispersionMax, es decir, las lesiones varían entre jugadores bastante más de lo que permitiría una tasa común, y la binomial negativa supera a Poisson con valores p de a lo más \cifraBinomialPMax. El jugador propenso existe. Sin embargo, como la exposición está medida en semanas y no en jugadas, parte de esa heterogeneidad puede venir del rol del jugador, ya que un titular participa en más jugadas por semana que un suplente. La \cref{sec:m3x} mide qué parte.
 
 \begin{table}[ht]
   \centering
@@ -127,11 +127,11 @@ La \cref{tab:primas} aplica el modelo completo a cuatro jugadores elegidos con u
 
 \subsection{Validación fuera de muestra}
 
-Para H5 comparamos los cuatro modelos en las temporadas 2024 y 2025 con \cifraTransicionesPrueba{} transiciones semanales y \cifraCadenasPrueba{} cadenas de temporada completa (\cref{tab:validacion}). La evaluación es entre jugadores que siguen en el roster, así que quitamos las salidas y renormalizamos las matrices. En la predicción semanal la ventaja de la cadena es enorme, con un \emph{log score} de \cifraLogScoreModelo{} contra \cifraLogScoreMcero{} de M0, pero esa diferencia exagera la ventaja por dos razones. M0 ignora el estado actual del jugador y, además, le asigna probabilidad 1 a quien nunca dejó de estar disponible en el entrenamiento; cuando ese jugador se lesiona, el \emph{log score} de M0 depende del piso numérico que ponemos a las probabilidades extremas. Por eso apoyamos la conclusión en el Brier y en el error de temporada, que no dependen de ese piso. La comparación más justa para el seguro es la de la temporada completa: el error absoluto medio en las semanas fuera o en reserva baja de \cifraMaeMcero{} con M0 a \cifraMaeModelo{} con M2+M3, una mejora de \cifraMejoraMae{} semanas (IC90 de \cifraMejoraMaeInf{} a \cifraMejoraMaeSup) que equivale a \cifraMejoraMaePct{}. Además, el sesgo medio de M0, medido como predicho menos observado, es de \cifraSesgoMcero{} semanas por temporada, es decir, subestima las semanas perdidas, mientras que M2+M3 casi no tiene sesgo.
+Para H5 comparamos los cuatro modelos en las temporadas 2024 y 2025 con \cifraTransicionesPrueba{} transiciones semanales y \cifraCadenasPrueba{} cadenas de temporada completa (\cref{tab:validacion}, donde la fila M2+M3x corresponde a la extensión de la \cref{sec:m3x}). La evaluación es entre jugadores que siguen en el roster, así que quitamos las salidas y renormalizamos las matrices. En la predicción semanal la ventaja de la cadena es enorme, con un \emph{log score} de \cifraLogScoreModelo{} contra \cifraLogScoreMcero{} de M0, pero esa diferencia exagera la ventaja por dos razones. M0 ignora el estado actual del jugador y, además, le asigna probabilidad 1 a quien nunca dejó de estar disponible en el entrenamiento; cuando ese jugador se lesiona, el \emph{log score} de M0 depende del piso numérico que ponemos a las probabilidades extremas. Por eso apoyamos la conclusión en el Brier y en el error de temporada, que no dependen de ese piso. La comparación más justa para el seguro es la de la temporada completa: el error absoluto medio en las semanas fuera o en reserva baja de \cifraMaeMcero{} con M0 a \cifraMaeModelo{} con M2+M3, una mejora de \cifraMejoraMae{} semanas (IC90 de \cifraMejoraMaeInf{} a \cifraMejoraMaeSup) que equivale a \cifraMejoraMaePct{}. Además, el sesgo medio de M0, medido como predicho menos observado, es de \cifraSesgoMcero{} semanas por temporada, es decir, subestima las semanas perdidas, mientras que M2+M3 casi no tiene sesgo.
 
 \begin{table}[ht]
   \centering
-  \caption{Validación en 2024 y 2025 (arriba) y mejoras de M2+M3 con intervalos \emph{bootstrap} que remuestrean jugadores (abajo).}
+  \caption{Validación en 2024 y 2025 (arriba) y mejoras de M2+M3, y de M2+M3x sobre M2+M3, con intervalos \emph{bootstrap} que remuestrean jugadores (abajo).}
   \label{tab:validacion}
   \small
   \tabla{validacion}
@@ -148,3 +148,55 @@ La fragilidad también aporta fuera de muestra, aunque poco en promedio. Frente 
   \caption{Calibración de la probabilidad de estar disponible la semana siguiente en 2024 y 2025, por decil de la probabilidad predicha. M0 tiene menos puntos porque muchos jugadores empatan en 100\%.}
   \label{fig:calibracion}
 \end{figure}
+
+\subsection{Extensión: propensión después de edad y rol}\label{sec:m3x}
+
+La fragilidad de M3 compara a cada jugador con el promedio de su posición, así que un veterano o un titular que participa en casi todas las jugadas aparece como propenso aunque solo esté más expuesto. Para separar esas fuentes ajustamos M3x, una regresión de Poisson con fragilidad en la que el riesgo base de cada jugador depende de las covariables de la \cref{sec:fuentes}. Para el jugador $i$ en la temporada de entrenamiento $s$, con $n_{is}$ lesiones y $e_{is}$ semanas de exposición contadas como en M3,
+\begin{gather*}
+  n_{is} \mid u_i \sim \Pois(u_i\, e_{is}\, \mu_{is}), \qquad u_i \sim \Gam(a_g, a_g), \\
+  \log \mu_{is} = \beta_g + \beta_{\text{edad}}\,(\text{edad}_{is} - \cifraEdadCentro) + \beta_{\text{rol}}\, \text{rol}_{i,s-1} + \beta_{\text{nov}}\, \text{novato}_{is}.
+\end{gather*}
+Aquí $\mu_{is}$ es el riesgo que predicen la posición, la edad y el rol, y $u_i$, con media 1 y coeficiente de variación $1/\sqrt{a_g}$, es la propensión que queda. Las pendientes son comunes a todas las posiciones, mientras que la constante $\beta_g$ y la dispersión $a_g$ van por grupo. Es el modelo de efectos aleatorios de \textcite{hausman1984} para conteos repetidos de un mismo individuo; con una sola observación por individuo se reduce a la regresión binomial negativa que estudia \textcite{lawless1987}. Al integrar $u_i$ la verosimilitud de cada jugador es cerrada (apéndice~\ref{sec:apendice}), así que estimamos $\beta$ y $a_g$ por máxima verosimilitud, otra vez como Bayes empírico, con intervalos de Wald.
+
+La posterior de cada jugador vuelve a ser conjugada, $u_i \mid \text{datos} \sim \Gam(a_g + N_i,\, a_g + M_i)$, donde $N_i = \sum_s n_{is}$ son sus lesiones y $M_i = \sum_s e_{is}\mu_{is}$ las que su edad y su rol hacían esperar. Su media es $Z\, N_i/M_i + (1 - Z)$ con $Z = M_i/(M_i + a_g)$, que es la razón entre lo observado y lo esperado de la práctica actuarial con un factor de credibilidad. La diferencia con M3 está en el punto hacia el que se encoge el historial, que ya no es el promedio de la posición sino el riesgo esperado del propio jugador. Con las pendientes en cero, M3x es exactamente M3. Para la cadena, el multiplicador de la fila $\estS$ es $f_{is} = \E[u_i \mid \text{datos}]\, \mu_{is}/\bar\mu_g$, con $\bar\mu_g$ el riesgo medio de la posición en el entrenamiento, de modo que el jugador típico conserva $f \approx 1$.
+
+La edad entra en forma lineal. La tasa cruda de lesión por edad sube hasta los treinta y pocos años y después baja, lo que sugeriría un término cuadrático, pero esa forma desaparece al controlar el rol. Los jugadores mayores que siguen en la liga tuvieron en promedio un rol previo mucho mayor que los jóvenes, y los de más edad se concentran en equipos especiales y mariscales de campo, las dos posiciones de menor riesgo. Con el rol y el novato en el modelo, el término cuadrático no mejora el ajuste.
+
+\begin{table}[ht]
+  \centering
+  \caption{Efectos de M3x: factor que multiplica el riesgo semanal de lesión con cada cambio indicado e intervalo de Wald al 90\%. La referencia es un jugador de \cifraEdadCentro{} años, sin rol previo y que no es novato.}
+  \label{tab:m3x_coeficientes}
+  \small
+  \tabla{m3x_coeficientes}
+\end{table}
+
+La \cref{tab:m3x_coeficientes} y la \cref{fig:covariables} muestran los efectos. Cada año de edad multiplica el riesgo semanal por \cifraEdadEfecto{} (IC90 de \cifraEdadEfectoInf{} a \cifraEdadEfectoSup), de modo que un jugador diez años mayor que otro de su posición y con el mismo rol tiene \cifraEdadDiezAnios{} más riesgo. El rol pesa más, porque pasar de no haber jugado la temporada anterior a participar en todas las jugadas aumenta el riesgo en \cifraRolPct{} (IC90 de \cifraRolEfectoInf{} a \cifraRolEfectoSup). Ser novato, una vez que se conoce el rol, no cambia el riesgo, con un intervalo de \cifraNovatoEfectoInf{} a \cifraNovatoEfectoSup{} que contiene al 1. Las tres pendientes juntas dan una razón de verosimilitud de $G^2 = \cifraHSeisEstadistico$ con \cifraHSeisGl{} grados de libertad, así que la edad y el rol sí cambian el riesgo.
+
+\begin{figure}[ht]
+  \centering
+  \includegraphics[width=\linewidth]{covariables}
+  \caption{Riesgo semanal de lesión según M3x, relativo a un jugador de \cifraEdadCentro{} años (izquierda) y a uno que no jugó la temporada anterior (derecha). La banda es el intervalo de Wald al 90\%.}
+  \label{fig:covariables}
+\end{figure}
+
+La pregunta de H6 es cuánto de la propensión queda después de esos efectos. La \cref{tab:m3x_propension} compara el coeficiente de variación de la propensión sin y con edad y rol. En conjunto, las covariables explican el \cifraVarianzaExplicada{} de su varianza, desde \cifraVarianzaExplicadaMin{} en \cifraVarianzaExplicadaMinGrupo{} hasta \cifraVarianzaExplicadaMax{} en \cifraVarianzaExplicadaMaxGrupo. El resto persiste, porque la hipótesis de que no queda variación entre jugadores se rechaza en \cifraHSeisRechazos{} de las \cifraHSeisGrupos{} posiciones, con valores p de a lo más \cifraHSeisPMax. Por lo tanto, la etiqueta \emph{injury prone} es en parte edad y carga de juego, pero la mayor parte de la diferencia entre jugadores de una misma posición no se explica con ellas.
+
+\begin{table}[ht]
+  \centering
+  \caption{Propensión individual después de edad y rol (H6): coeficiente de variación de la propensión sin y con las covariables, fracción de su varianza que explican y razón de verosimilitud de que no quede variación entre jugadores, con el valor p de la mezcla de \textcite{self1987}.}
+  \label{tab:m3x_propension}
+  \small
+  \tabla{m3x_propension}
+\end{table}
+
+Fuera de muestra la ganancia es pequeña. Frente a M2+M3, M2+M3x reduce el error de temporada en \cifraMejoraMtresxMae{} semanas, con un intervalo de \cifraMejoraMtresxMaeInf{} a \cifraMejoraMtresxMaeSup{} que incluye el cero, y el \emph{log score} cambia en \cifraMejoraMtresxLog{} nats por transición (IC90 de \cifraMejoraMtresxLogInf{} a \cifraMejoraMtresxLogSup). El resultado es coherente con H6. Si la edad y el rol explican una parte menor de la variación, y el historial de cada jugador ya refleja buena parte de lo que esas covariables predicen, conocerlas agrega poco para predecir a quien ya tiene historia. Donde podrían aportar más es en los jugadores sin historial, a los que M3 asigna el riesgo promedio de su posición; esa comparación queda pendiente.
+
+\begin{table}[ht]
+  \centering
+  \caption{Fragilidad y prima de una temporada de los jugadores de ejemplo con M3 y con M3x. En M3x la fragilidad es la propensión del jugador por su riesgo de edad y rol relativo a su posición, con la edad de 2024 y el rol de 2023.}
+  \label{tab:m3x_primas}
+  \small
+  \tabla{m3x_primas}
+\end{table}
+
+Donde la extensión sí cambia la respuesta es en la prima de un jugador concreto (\cref{tab:m3x_primas}). Los cuatro jugadores de ejemplo son veteranos titulares, así que su riesgo por edad y rol es mayor que el típico de su posición. \cifraFragilNombre, por ejemplo, conserva una propensión de \cifraFragilPropensionMtresx{} después de su edad y su rol, que por sí solos multiplican su riesgo por \cifraFragilRiesgoMtresx, y su prima pasa de \cifraFragilTasa{} a \cifraFragilTasaMtresx{} del salario. La fragilidad total sube aunque una parte se atribuya ahora a la edad y al rol, porque la credibilidad encoge su historial hacia el riesgo esperado de un veterano titular y no hacia el promedio de la posición.
