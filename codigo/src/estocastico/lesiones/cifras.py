@@ -12,7 +12,7 @@ from collections.abc import Mapping
 import polars as pl
 
 from estocastico.config import Config
-from estocastico.lesiones import absorcion, actuarial, estados
+from estocastico.lesiones import absorcion, actuarial, estados, m3x
 from estocastico.lesiones.tablas import escribir, leer, num, pct, valor_p
 
 # Perfil de jugador de ejemplo (actuarial.elegir_ejemplos) → prefijo de su macro.
@@ -249,6 +249,7 @@ def m3x_efectos(coeficientes: pl.DataFrame) -> dict[str, str]:
     rol, rol_inf, rol_sup = efecto(coeficientes, "rol_previo")
     novato, novato_inf, novato_sup = efecto(coeficientes, "novato")
     return {
+        "EdadCentro": str(m3x.EDAD_CENTRO),
         "EdadEfecto": num(edad, 3),
         "EdadEfectoInf": num(edad_inf, 3),
         "EdadEfectoSup": num(edad_sup, 3),
@@ -261,6 +262,15 @@ def m3x_efectos(coeficientes: pl.DataFrame) -> dict[str, str]:
         "NovatoEfecto": num(novato, 3),
         "NovatoEfectoInf": num(novato_inf, 3),
         "NovatoEfectoSup": num(novato_sup, 3),
+    }
+
+
+def m3x_covariables(covariables: pl.DataFrame) -> dict[str, str]:
+    """v2: jugador-temporadas con covariables y cuántas se imputaron (docs/covariables.md)."""
+    return {
+        "JugadorTemporadas": f"{covariables.height:,}",
+        "EdadImputada": f"{covariables['edad_imputada'].sum():,}",
+        "RolImputado": f"{covariables['rol_imputado'].sum():,}",
     }
 
 
@@ -362,6 +372,7 @@ def ejecutar(config: Config, riesgo: pl.DataFrame) -> None:
         **parametros(config),
         # v2 al final, para que las líneas de la v1 en cifras.tex no se muevan.
         **m3x_efectos(leer("m3x_coeficientes", config)),
+        **m3x_covariables(leer("covariables", config)),
         **m3x_hipotesis(leer("m3x_previas", config), leer("hipotesis", config)),
         **m3x_validacion(datos["validacion"], datos["h5"]),
         **m3x_ejemplos(leer("primas", config)),
