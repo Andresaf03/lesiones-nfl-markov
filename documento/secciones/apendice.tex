@@ -27,7 +27,7 @@ La prima pura multiplica esta cantidad por el salario por partido. La misma suma
 
 \subsection*{Conjugado Dirichlet y credibilidad}
 
-Si $\mathbf{p} \sim \Dir(\boldsymbol{\alpha})$ y observamos conteos multinomiales $\mathbf{n}$, la verosimilitud es proporcional a $\prod_k p_k^{n_k}$ y el posterior es $\Dir(\boldsymbol{\alpha} + \mathbf{n})$. Con $\boldsymbol{\alpha} = \kappa\, \mathbf{p}_0$ y $n = \sum_k n_k$, la media posterior es
+Si $\mathbf{p} \sim \Dir(\boldsymbol{\alpha})$ y observamos conteos multinomiales $\mathbf{n}$, la verosimilitud es proporcional a $\prod_k p_k^{n_k}$ y la posterior es $\Dir(\boldsymbol{\alpha} + \mathbf{n})$. Con $\boldsymbol{\alpha} = \kappa\, \mathbf{p}_0$ y $n = \sum_k n_k$, la media posterior es
 \[
   \frac{\kappa p_{0k} + n_k}{\kappa + n}
   = \frac{n}{n + \kappa}\,\frac{n_k}{n} + \frac{\kappa}{n + \kappa}\,p_{0k}
@@ -37,7 +37,7 @@ que es la forma de credibilidad de \textcite{buhlmann1967}. Además, la suma de 
 
 \subsection*{Gamma-Poisson y binomial negativa}
 
-Si $N \mid \lambda \sim \Pois(\lambda e)$ y $\lambda \sim \Gam(a, b)$, el posterior es proporcional a $\lambda^{a+N-1} e^{-(b+e)\lambda}$, es decir, $\Gam(a + N, b + e)$, con media $Z\,N/e + (1-Z)\,a/b$ y $Z = e/(e+b)$. Integrando $\lambda$,
+Si $N \mid \lambda \sim \Pois(\lambda e)$ y $\lambda \sim \Gam(a, b)$, la posterior es proporcional a $\lambda^{a+N-1} e^{-(b+e)\lambda}$, es decir, $\Gam(a + N, b + e)$, con media $Z\,N/e + (1-Z)\,a/b$ y $Z = e/(e+b)$. Integrando $\lambda$,
 \[
   \Prob(N = n) = \frac{\Gamma(a+n)}{\Gamma(a)\, n!}
   \left(\frac{b}{b+e}\right)^{a} \left(\frac{e}{b+e}\right)^{n},
@@ -72,7 +72,7 @@ Estas tablas y la figura respaldan cifras que el texto ya cita; están aquí par
 
 \begin{table}[ht]
   \centering
-  \caption{Medidas de absorción por posición: semanas esperadas para volver a $\estS$ (primer paso, entre quienes siguen en el roster), probabilidad de volver desde $\estR$ y de llegar a $\estR$ en una temporada, y semanas de partido esperadas en el roster (matriz fundamental). Los intervalos al 90\% vienen del posterior de M2.}
+  \caption{Medidas de absorción por posición: semanas esperadas para volver a $\estS$ (primer paso, entre quienes siguen en el roster), probabilidad de volver desde $\estR$ y de llegar a $\estR$ en una temporada, y semanas de partido esperadas en el roster (matriz fundamental). Los intervalos al 90\% vienen de la posterior de M2.}
   \label{tab:analisis_cadena}
   \small
   \tabla{analisis_cadena}
