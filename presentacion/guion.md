@@ -33,7 +33,7 @@ El 1 de noviembre se cronometró `discurso.md` leído con la voz de síntesis en
 | 135 palabras por minuto | 18.5 min |
 | 130 palabras por minuto | 19.2 min |
 
-El discurso tiene 2,352 palabras y cabe en el rango de 18 a 20 minutos a un ritmo de exposición normal. A 140 palabras por minuto o más quedaría corto, así que conviene no acelerar. Falta un ensayo en voz alta de Andrés con cronómetro para confirmar los tiempos de cada lámina.
+El discurso tiene unas 2,350 palabras y cabe en el rango de 18 a 20 minutos a un ritmo de exposición normal. A 140 palabras por minuto o más quedaría corto, así que conviene no acelerar. Falta un ensayo en voz alta de Andrés con cronómetro para confirmar los tiempos de cada lámina.
 
 ## Qué decir en cada lámina
 
@@ -41,7 +41,7 @@ El discurso tiene 2,352 palabras y cabe en el rango de 18 a 20 minutos a un ritm
 
 **3. Cómo se hace hoy y qué proponemos.** Los tres defectos, cada uno con un ejemplo de una línea. Un novato con dos semanas perdidas en su única temporada tiene un porcentaje malo sin que eso diga nada. Un jugador sano y uno que hoy entró a la reserva tienen el mismo porcentaje. Y el porcentaje no dice cuánto dura una lesión. Después, a la derecha, leer el diagrama de arriba abajo. M1 da la dinámica, M2 ajusta por posición y M3 por jugador. Insistir en que todo es conjugado, así que no hay simulación MCMC ni caja negra. M0 es la práctica actual y sirve de línea base.
 
-**4. Datos.** Las cuatro tablas en una frase. Explicar por qué no están 2016 y 2020: en esos años los datos se registran con otras reglas, y mezclarlos haría pasar un cambio de definición por un cambio en las lesiones. Ajuste hasta 2023 y validación en 2024 y 2025. Leer de pasada la nota de los nueve grupos de posición, porque las figuras de después usan esas siglas.
+**4. Datos.** Las cuatro tablas en una frase y las dos de M3x (*snaps* y jugadores) en otra. Explicar por qué no están 2016 y 2020: en esos años los datos se registran con otras reglas, y mezclarlos haría pasar un cambio de definición por un cambio en las lesiones. Ajuste hasta 2023 y validación en 2024 y 2025. Leer de pasada la nota de los nueve grupos de posición, porque las figuras de después usan esas siglas.
 
 **5. Los estados.** Recorrer la cadena. L y F salen del reporte semanal; R de las listas médicas del roster. X es absorbente y equivale al fin de la póliza. Decir que es la misma estructura que el modelo de incapacidad de un seguro de salud: sano, enfermo, inválido y muerto.
 
