@@ -17,8 +17,9 @@ quien se perdió media temporada por lesión tendría rol bajo por haberse
 lesionado, y la covariable mezclaría la propensión que se quiere separar.
 
 Faltantes: sin fecha de nacimiento, la edad es la mediana de su grupo y
-temporada; sin id de PFR (y sin ser novato), el rol es la media de los veteranos de su grupo y
-temporada. Las columnas edad_imputada y rol_imputado lo marcan.
+temporada; sin id de PFR (y sin ser novato), el rol es la media de los
+veteranos de su grupo y temporada. Las columnas edad_imputada y rol_imputado lo
+marcan.
 
 Salida en datos/procesados/covariables.parquet: gsis_id, temporada, grupo,
 edad, rol_previo, novato, edad_imputada, rol_imputado.

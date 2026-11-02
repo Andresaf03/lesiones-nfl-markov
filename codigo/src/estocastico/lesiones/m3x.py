@@ -153,8 +153,8 @@ def fragilidad(datos: DatosM3x, m3x: regresion.Ajuste, config: Config) -> pl.Dat
     post = regresion.posterior(datos.panel, m3x)
     inferior, superior = bayes.intervalo_gamma(post.a_post, post.b_post, config.nivel_intervalo)
     a = m3x.a[datos.panel.grupo_de_unidad]
-    # tabla viene ordenada por gsis_id, igual que los códigos de unidad.
-    jugadores = datos.tabla.group_by("gsis_id", maintain_order=True).agg(pl.col("grupo").first())
+    # Las posteriores van en el orden de los códigos de unidad, que es el de gsis_id.
+    jugadores = datos.tabla.group_by("gsis_id").agg(pl.col("grupo").first()).sort("gsis_id")
     return jugadores.with_columns(
         pl.Series("lesiones", post.observados).cast(pl.Int64),
         pl.Series("esperadas", post.esperados),

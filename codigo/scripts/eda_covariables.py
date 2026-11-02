@@ -18,8 +18,7 @@ from scipy.special import gammaln
 from scipy.stats import chi2
 
 from estocastico.config import CONFIG
-
-EDAD_CENTRO = 26
+from estocastico.lesiones.m3x import EDAD_CENTRO
 
 
 def lesiones_por_temporada() -> pl.DataFrame:

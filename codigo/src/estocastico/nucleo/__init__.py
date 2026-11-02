@@ -1,8 +1,8 @@
 """Matemática genérica del curso, independiente de la aplicación.
 
-markov   estimación y análisis de cadenas en tiempo discreto
-bayes    actualizaciones conjugadas (Dirichlet-multinomial, Gamma-Poisson)
-poisson  conteos, sobredispersión y tiempos sin memoria
+markov     estimación y análisis de cadenas en tiempo discreto
+bayes      actualizaciones conjugadas (Dirichlet-multinomial, Gamma-Poisson)
+poisson    conteos, sobredispersión y tiempos sin memoria
 regresion  regresión de Poisson con fragilidad Gamma por unidad (v2)
 """
 

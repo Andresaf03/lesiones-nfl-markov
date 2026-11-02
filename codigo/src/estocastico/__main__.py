@@ -32,7 +32,7 @@ ETAPAS: tuple[Etapa, ...] = (
     Etapa("m3x", "m3x", "v2: fragilidad ajustada por edad y rol"),
     Etapa("hipotesis", "hipotesis", "pruebas H1 a H4 y H6"),
     Etapa("actuarial", "actuarial", "semanas esperadas y prima del seguro"),
-    Etapa("validar", "validacion", "H5: M0 contra M2+M3 en temporadas de prueba"),
+    Etapa("validar", "validacion", "H5: M0 a M2+M3x en temporadas de prueba"),
     Etapa("figuras", "figuras", "figuras PDF y tablas .tex en resultados/"),
 )
 

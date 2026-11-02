@@ -1,6 +1,6 @@
 """Análisis de cadenas absorbentes por posición (parte de la etapa `actuarial`).
 
-Con la matriz de cada grupo (M2) y la de la liga (M1) se calculan tres medidas:
+Con la matriz de cada grupo (M2) y la de la liga (M1) se calculan estas medidas:
     regreso_i          semanas de partido esperadas para volver a S desde i ∈ {L, F, R},
                        entre quienes siguen en el roster (análisis de primer paso,
                        m = (I − P_{−S,−S})^{-1} 1, sobre la cadena sin X)
@@ -35,7 +35,7 @@ LIGA = "Liga (M1)"
 
 
 def medidas(P: Matriz, horizonte: int, config: Config) -> dict[str, float]:
-    """Regreso a S desde L, F y R, P(R en una temporada) y vida esperada en el roster."""
+    """Regreso a S desde L, F y R, P(volver desde R), P(R en una temporada) y vida en el roster."""
     e = config.estados
     transitorios = list(e.indices(e.transitorios))
     absorbentes = list(e.indices(e.absorbentes))

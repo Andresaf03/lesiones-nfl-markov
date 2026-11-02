@@ -296,20 +296,27 @@ def figura_calibracion(calibracion: pl.DataFrame, config: Config) -> None:
 
 
 def figura_covariables(coeficientes: pl.DataFrame, config: Config) -> None:
-    """e^{β·Δ} contra la referencia de M3x (26 años, sin rol previo), con su IC90 de Wald."""
+    """e^{β·Δ} contra la referencia de M3x (EDAD_CENTRO, sin rol previo), con su IC90 de Wald."""
     fig, (ax_edad, ax_rol) = plt.subplots(1, 2, figsize=(ANCHO, 2.4), sharey=True)
     paneles = (
-        (ax_edad, "edad", np.linspace(*EDADES, 100), m3x.EDAD_CENTRO, "edad al 1 de septiembre"),
+        (
+            ax_edad,
+            "edad",
+            np.linspace(*EDADES, 100),
+            m3x.EDAD_CENTRO,
+            f"Edad, relativo a {m3x.EDAD_CENTRO} años",
+            "edad al 1 de septiembre",
+        ),
         (
             ax_rol,
             "rol_previo",
             np.linspace(0, 1, 100),
             0.0,
+            "Rol previo, relativo a no haber jugado",
             "fracción de snaps, temporada anterior",
         ),
     )
-    titulos = ("Edad, relativo a 26 años", "Rol previo, relativo a no haber jugado")
-    for (ax, parametro, x, referencia, etiqueta), titulo in zip(paneles, titulos, strict=True):
+    for ax, parametro, x, referencia, titulo, etiqueta in paneles:
         efecto, inferior, superior = cifras.efecto(coeficientes, parametro)
         delta = x - referencia
         ax.fill_between(x, inferior**delta, superior**delta, color=AZUL, alpha=0.18, linewidth=0)
