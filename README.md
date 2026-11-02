@@ -9,7 +9,7 @@ jugador. Con eso se calcula la prima de un seguro de salario.
 Andrés Álvarez. ITAM, Procesos Estocásticos (prof. Mario Cooper), otoño 2026.
 
 **[Documento (PDF)](entregables/documento.pdf)** · **[Láminas (PDF)](entregables/presentacion.pdf)** ·
-[Guion de la plática](presentacion/guion.md)
+[Guion](presentacion/guion.md) · [Discurso](presentacion/discurso.md)
 
 ![Prima pura de una temporada como porcentaje del salario por posición](resultados/figuras/png/prima_posicion.png)
 
@@ -171,12 +171,11 @@ Hall y Griliches (1984), con verosimilitud cerrada y posterior conjugada.
 Edad y rol explican el 13 % de la varianza de la propensión, de 3 % en LB a 26 % en QB, y la
 propensión que queda sigue siendo significativa en las nueve posiciones (H6, p ≤ 0.002). Como el rol
 es el de la temporada anterior y la exposición sigue en semanas, ese 13 % es más bien un piso de lo
-que explica la carga de juego. Fuera de
-muestra M2+M3x casi no cambia la predicción (0.008 semanas menos de error, IC90 de −0.001 a 0.018).
-Donde sí cambia es en la prima de un veterano titular: con M3x la fragilidad de Stafford es su
-propensión, 1.98, por el riesgo de su edad y su rol, 1.52, y su prima pasa de 14.7 % a 16.8 % del
-salario, porque la credibilidad encoge su historial hacia el riesgo de un veterano titular y no
-hacia el promedio de los QB.
+que explica la carga de juego. Fuera de muestra M2+M3x casi no cambia la predicción (0.008 semanas
+menos de error, IC90 de −0.001 a 0.018). Donde sí cambia es en la prima de un veterano titular: con
+M3x la fragilidad de Stafford es su propensión, 1.98, por el riesgo de su edad y su rol, 1.52, y su
+prima pasa de 14.7 % a 16.8 % del salario, porque la credibilidad encoge su historial hacia el
+riesgo de un veterano titular y no hacia el promedio de los QB.
 
 ### Fuera de muestra, el modelo le gana al porcentaje de juegos jugados
 
@@ -204,15 +203,15 @@ sigue la diagonal.
 ## Datos y decisiones
 
 Todo sale de [nflverse](https://github.com/nflverse) con `nflreadpy`: rosters semanales, reportes
-de lesiones, calendario, contratos y, para M3x, *snap counts* y datos de jugadores. La muestra final tiene 267,853 semanas-jugador en 20,037
-cadenas de 5,892 jugadores.
+de lesiones, calendario, contratos y, para M3x, *snap counts* y datos de jugadores. La muestra
+final tiene 267,853 semanas-jugador en 20,037 cadenas de 5,892 jugadores.
 
 | Decisión | Elección | Por qué |
 |---|---|---|
 | Temporadas | 2017 a 2019 y 2021 a 2025 | 2016 trae una semana 1 inflada (unos 700 jugadores que aparecerían como salidas falsas) y en 2020 la reserva no distingue lesión de COVID hasta la semana 8 |
 | Partición | entrenamiento hasta 2023, prueba 2024 y 2025 | temporal: el modelo nunca ve el futuro |
 | Paso | semana en que juega el equipo del jugador | el descanso no es una semana de riesgo; un traspaso no corta la cadena |
-| *Practice squad* | se quitan las subidas de un partido (2,307 semanas) | cada una terminaría en una salida X falsa |
+| *Practice squad* | se quitan las subidas temporales, tramos de hasta 3 semanas en el activo entre dos en el *practice squad* (2,307 semanas) | cada una terminaría en una salida X falsa |
 | Reserva no médica | lista COVID y suspensiones cortan la cadena (censura) | una ausencia no es una lesión |
 | Grupo de posición | 9 grupos, fijados en la primera semana de la cadena | suficientes datos por grupo para la credibilidad |
 | Prior de M2 | κ por fila de origen, por Bayes empírico | cada fila tiene distinta cantidad de datos y distinta dispersión entre posiciones |
@@ -297,7 +296,7 @@ validación y las tablas en casos que se resuelven a mano.
 │   ├── figuras/              PDF para LaTeX y png/ para este README
 │   └── tablas/               tablas .tex y cifras.tex
 ├── documento/                LaTeX: main.tex, secciones/, tikz/, referencias.bib
-├── presentacion/             Beamer: main.tex y guion.md
+├── presentacion/             Beamer: main.tex, guion.md (tiempos) y discurso.md (texto literal)
 └── entregables/              documento.pdf y presentacion.pdf
 ```
 
@@ -333,5 +332,5 @@ Las dos versiones se conservan. Los PDF de `entregables/` son los de la versión
 |---|---|
 | Código | [`codigo/`](codigo/) (corre con `make codigo`) |
 | Documento | [`entregables/documento.pdf`](entregables/documento.pdf), fuente en [`documento/`](documento/) |
-| Presentación (20 min) | [`entregables/presentacion.pdf`](entregables/presentacion.pdf) y [`presentacion/guion.md`](presentacion/guion.md) |
+| Presentación (20 min) | [`entregables/presentacion.pdf`](entregables/presentacion.pdf), [`presentacion/guion.md`](presentacion/guion.md) y [`presentacion/discurso.md`](presentacion/discurso.md) |
 | Especificación y plan | [`specs.md`](specs.md) y [`PLAN.md`](PLAN.md) |

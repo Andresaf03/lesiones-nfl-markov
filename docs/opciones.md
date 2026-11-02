@@ -14,7 +14,7 @@ Para cada opción se describe el problema, cómo se hace hoy, qué haríamos, qu
 
 ---
 
-## 1. Lesiones NFL como modelo multiestado actuarial (en implementación)
+## 1. Lesiones NFL como modelo multiestado actuarial (la elegida)
 
 **Problema.** ¿Cuántas semanas estará disponible un jugador y cuánto costaría asegurar su salario contra lesión?
 

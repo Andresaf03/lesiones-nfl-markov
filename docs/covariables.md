@@ -2,7 +2,7 @@
 
 Este documento define las tres covariables de M3x (edad, rol previo y novato), dice de dónde salen y justifica sus decisiones con datos (etapa E7.1). El modelo y la hipótesis H6 están en `specs.md`, sección 11.
 
-Las cifras de evidencia salen de `codigo/scripts/eda_covariables.py`; las de cobertura, del registro de `make estados`, que ahora también corre la etapa `covariables`.
+Las cifras de evidencia salen de `codigo/scripts/eda_covariables.py`; las de cobertura, del registro de `make estados`, que también corre la etapa `covariables`.
 
 ```bash
 uv run --project codigo python codigo/scripts/eda_covariables.py

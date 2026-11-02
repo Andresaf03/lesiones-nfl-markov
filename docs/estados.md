@@ -117,7 +117,7 @@ Las ocho temporadas son comparables: X queda entre 248 y 331 por temporada en am
 
 ## Supuestos y riesgos
 
-- Los subcódigos se leen por perfil, no por diccionario oficial. R27 tiene 76% de designación previa pero solo 42 jugador-temporadas y significado incierto, así que se censura. Si F2 lo pide, se hace un análisis de sensibilidad con R27 como R.
+- Los subcódigos se leen por perfil, no por diccionario oficial. R27 tiene 76% de designación previa pero solo 42 jugador-temporadas y significado incierto, así que se censura. Queda pendiente un análisis de sensibilidad con R27 como R.
 - El periodo 2017 a 2019 etiqueta como R entre 2% y 5% de reservas no médicas (estimado con 2022 a 2025, tabla 7).
 - Las subidas temporales se detectan por patrón (DEV, hasta 3 semanas en activo, DEV), no por un código explícito.
 - Los reportes son del equipo, no diagnósticos médicos; Questionable no implica que el jugador no juegue.
