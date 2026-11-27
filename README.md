@@ -9,7 +9,8 @@ jugador. Con eso se calcula la prima de un seguro de salario.
 Andrés Álvarez. ITAM, Procesos Estocásticos (prof. Mario Cooper), otoño 2026.
 
 **[Documento (PDF)](entregables/documento.pdf)** · **[Láminas (PDF)](entregables/presentacion.pdf)** ·
-[Guion](presentacion/guion.md) · [Discurso](presentacion/discurso.md)
+[Láminas (.pptx)](entregables/presentacion.pptx) · [Guion](presentacion/guion.md) ·
+[Discurso](presentacion/discurso.md)
 
 ![Prima pura de una temporada como porcentaje del salario por posición](resultados/figuras/png/prima_posicion.png)
 
@@ -244,13 +245,14 @@ flowchart LR
 Cada etapa lee y escribe Parquet en `datos/`. Las figuras (PDF y PNG) y las tablas (`.tex`) van a
 `resultados/`, y de ahí las toman el documento, la presentación y este README. En LaTeX ninguna
 cifra se escribe a mano: las tablas entran con `\tabla{nombre}` y los números del texto con las
-macros de `resultados/tablas/cifras.tex` (por ejemplo, `\cifraMejoraMae`). Dos corridas seguidas
-de `make codigo` dejan `resultados/` idéntico byte a byte.
+macros de `resultados/tablas/cifras.tex` (por ejemplo, `\cifraMejoraMae`). Las láminas leen las
+mismas cifras de `resultados/tablas/cifras.json`. Dos corridas seguidas de `make codigo` dejan
+`resultados/` idéntico byte a byte.
 
 ## Cómo correrlo
 
-Requiere [uv](https://docs.astral.sh/uv/) y una distribución de LaTeX con LuaLaTeX, latexmk y
-biber.
+Requiere [uv](https://docs.astral.sh/uv/), una distribución de LaTeX con LuaLaTeX, latexmk y
+biber y, para las láminas, Node 22, LibreOffice (`soffice`) y las fuentes Lora y Source Sans 3.
 
 ```bash
 make instalar
@@ -260,9 +262,10 @@ make instalar
 make todo
 ```
 
-`make todo` descarga los datos (unos minutos la primera vez), corre las etapas y compila los dos
-PDF. `make entregables` copia esos PDF a `entregables/`, que sí se versiona. `make ayuda` lista los
-objetivos sueltos, y cada etapa también corre sola:
+`make todo` descarga los datos (unos minutos la primera vez), corre las etapas, compila el
+documento y arma las láminas. `make entregables` copia los dos PDF y el `.pptx` a `entregables/`,
+que sí se versiona; el `.pptx` se importa a Google Slides con Archivo → Importar diapositivas.
+`make ayuda` lista los objetivos sueltos, y cada etapa también corre sola:
 
 ```bash
 uv run --project codigo python -m estocastico ajustar
@@ -296,7 +299,8 @@ validación y las tablas en casos que se resuelven a mano.
 │   ├── figuras/              PDF para LaTeX y png/ para este README
 │   └── tablas/               tablas .tex y cifras.tex
 ├── documento/                LaTeX: main.tex, secciones/, tikz/, referencias.bib
-├── presentacion/             Beamer: main.tex, guion.md (tiempos) y discurso.md (texto literal)
+├── presentacion/             láminas con pptxgenjs: presentacion.js, figuras.py, guion.md
+│                             (tiempos) y discurso.md (notas de cada lámina, generado)
 └── entregables/              documento.pdf y presentacion.pdf
 ```
 
@@ -332,5 +336,5 @@ Las dos versiones se conservan. Los PDF de `entregables/` son los de la versión
 |---|---|
 | Código | [`codigo/`](codigo/) (corre con `make codigo`) |
 | Documento | [`entregables/documento.pdf`](entregables/documento.pdf), fuente en [`documento/`](documento/) |
-| Presentación (20 min) | [`entregables/presentacion.pdf`](entregables/presentacion.pdf), [`presentacion/guion.md`](presentacion/guion.md) y [`presentacion/discurso.md`](presentacion/discurso.md) |
+| Presentación (20 min) | [`entregables/presentacion.pdf`](entregables/presentacion.pdf), [`entregables/presentacion.pptx`](entregables/presentacion.pptx), [`presentacion/guion.md`](presentacion/guion.md) y [`presentacion/discurso.md`](presentacion/discurso.md) |
 | Especificación y plan | [`specs.md`](specs.md) y [`PLAN.md`](PLAN.md) |

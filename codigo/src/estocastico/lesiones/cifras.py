@@ -2,11 +2,13 @@
 
 Cada macro sale de una tabla procesada o de los datos crudos. Si un número del
 documento o de las láminas no está aquí ni en una tabla, no debe aparecer. Se
-escriben en la etapa `figuras`, después de las tablas.
+escriben en la etapa `figuras`, después de las tablas. Las mismas cifras van, sin
+escapes de LaTeX, a resultados/tablas/cifras.json para las láminas (presentacion/).
 """
 
 from __future__ import annotations
 
+import json
 from collections.abc import Mapping
 
 import polars as pl
@@ -350,6 +352,16 @@ def a_latex(valores: Mapping[str, str]) -> str:
     return "\n".join(lineas) + "\n"
 
 
+def plano(texto: str) -> str:
+    """Una cifra sin escapes de LaTeX: 14.7% en lugar de 14.7\\% y <0.001 en lugar de $<0.001$."""
+    return texto.replace("\\%", "%").replace("$", "")
+
+
+def a_json(valores: Mapping[str, str]) -> str:
+    planos = {nombre: plano(valor) for nombre, valor in valores.items()}
+    return json.dumps(planos, ensure_ascii=False, indent=2) + "\n"
+
+
 def ejecutar(config: Config, riesgo: pl.DataFrame) -> None:
     datos = {
         "riesgo": riesgo,
@@ -378,3 +390,4 @@ def ejecutar(config: Config, riesgo: pl.DataFrame) -> None:
         **m3x_ejemplos(leer("primas", config)),
     }
     escribir("cifras.tex", a_latex(valores), config)
+    escribir("cifras.json", a_json(valores), config)

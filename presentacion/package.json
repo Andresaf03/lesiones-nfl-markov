@@ -1,0 +1,11 @@
+{
+  "name": "lesiones-nfl-presentacion",
+  "private": true,
+  "description": "Láminas del proyecto con /estilo-presentacion (pptxgenjs → .pptx para Google Slides)",
+  "scripts": {
+    "laminas": "node presentacion.js"
+  },
+  "dependencies": {
+    "pptxgenjs": "^4.0.1"
+  }
+}

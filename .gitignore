@@ -14,3 +14,10 @@ build/
 
 # Sistema
 .DS_Store
+
+# Láminas: `make presentacion` regenera figuras, .pptx, PDF y cuadrícula; las copias van a entregables/
+presentacion/node_modules/
+presentacion/figuras/
+presentacion/*.pptx
+presentacion/*.pdf
+presentacion/*_cuadricula.png

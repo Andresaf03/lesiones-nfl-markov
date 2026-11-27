@@ -21,7 +21,7 @@ Cada etapa se revisa contra estas seis preguntas antes de su commit (ver el cicl
 |---|---|---|---|
 | 1 | Código | `codigo/` | Python 3.12 + uv; corre de cero con `make todo` |
 | 2 | Texto | `documento/` | LaTeX (LuaLaTeX + biber), PDF en `documento/build/main.pdf` |
-| 3 | Presentación | `presentacion/` | Beamer, 20 minutos, guion en `presentacion/guion.md` |
+| 3 | Presentación | `presentacion/` | `.pptx` con `/estilo-presentacion` (pptxgenjs) para Google Slides, 20 minutos, guion en `presentacion/guion.md` |
 
 ### 1.1 Código
 
@@ -46,6 +46,8 @@ Extensión objetivo: de 10 a 15 páginas más apéndice con derivaciones y tabla
 ### 1.3 Presentación
 
 - 20 minutos, de 14 a 16 láminas, con el tiempo de cada lámina anotado en `guion.md`.
+- Orden de las notas del profesor: problema, solución, modelo, parámetros, resultado e información (cómo se plasma lo estocástico en otro campo), y sobre todo la conclusión, el hallazgo.
+- Estilo de `/estilo-presentacion`; las notas de cada lámina son el discurso y sus cifras salen de `resultados/tablas/cifras.json`.
 - Debe poder entenderla alguien que no ve fútbol americano: el ejemplo de jugador se explica en una lámina.
 - Ensayo cronometrado al menos una vez antes de la entrega.
 
@@ -142,8 +144,8 @@ Todos los posteriores son conjugados, así que no hace falta MCMC ni Stan.
 - [x] Cada hipótesis H1 a H6 tiene estadístico, valor p o intervalo y una frase de interpretación.
 - [x] Toda cifra del documento y de las láminas viene de `resultados/`. Solo quedan a mano definiciones, como el orden de la cadena, los años de la muestra o el nivel del 90%.
 - [x] El documento tiene las seis secciones pedidas, en ese orden, en 15 páginas más apéndice.
-- [x] La presentación tiene 16 láminas (más 6 de respaldo) y el guion suma 18.75 minutos, con margen hasta 20.
-- [ ] La presentación dura entre 18 y 20 minutos en ensayo. El ensayo con voz de síntesis de `presentacion/discurso.md` da 18.5 minutos a 135 palabras por minuto y 19.2 a 130 (E6.2); falta el ensayo en voz alta de Andrés.
+- [x] La presentación tiene 16 láminas (más 7 de respaldo) y el guion suma 19.6 minutos, con margen hasta 20.
+- [ ] La presentación dura entre 18 y 20 minutos en ensayo. Las notas de `presentacion/discurso.md` dan 18.2 minutos a 125 palabras por minuto y 19.6 con las transiciones (E7.10); falta el ensayo en voz alta de Andrés.
 - [x] Las limitaciones están escritas sin maquillaje (datos de reportes, no diagnósticos médicos).
 
 ## 8. No objetivos
@@ -157,7 +159,8 @@ Todos los posteriores son conjugados, así que no hace falta MCMC ni Stan.
 ## 9. Restricciones técnicas
 
 - Python 3.12, uv, Polars, Parquet, NumPy y SciPy, Matplotlib. Sin pandas salvo que una librería lo exija.
-- LaTeX con TinyTeX: LuaLaTeX, biber y Beamer con tema incluido (metropolis no está instalado).
+- LaTeX con TinyTeX para el documento: LuaLaTeX y biber.
+- Láminas: Node 22 con pptxgenjs, LibreOffice para el PDF y las fuentes Lora y Source Sans 3.
 - Mac con 8 GB de RAM: todo cabe en memoria con holgura.
 
 ## 10. Decisiones abiertas
