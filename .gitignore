@@ -4,6 +4,9 @@ __pycache__/
 *.py[cod]
 .ruff_cache/
 .pytest_cache/
+.coverage
+htmlcov/
+.ipynb_checkpoints/
 
 # Datos: se regeneran con `make datos`
 datos/
@@ -12,12 +15,24 @@ datos/
 build/
 *.synctex.gz
 
-# Sistema
-.DS_Store
-
 # Láminas: `make presentacion` regenera figuras, .pptx, PDF y cuadrícula; las copias van a entregables/
 presentacion/node_modules/
 presentacion/figuras/
 presentacion/*.pptx
 presentacion/*.pdf
 presentacion/*_cuadricula.png
+npm-debug.log*
+
+# Secretos y configuración local
+.env
+.env.*
+.claude/
+CLAUDE.md
+
+# Sistema y editores
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.swp
+.~lock.*#
