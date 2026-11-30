@@ -281,7 +281,7 @@ function aguanta() {
   d.figura(s, "riesgo_permanencia", { x: 0.35, y: 1.05, wMax: 6.1, hMax: 3.8 });
   d.texto(s, [{ text: "Efecto de cada rechazo:", options: { bold: true, breakLine: true } },
     ...[`H1 orden 1: ${c.HUnoEfecto} nats`, `H2 homogénea: ${c.HDosEfecto} nats`,
-      `H3 en F: sin memoria (p = ${c.HTresFValorP})`, `Con duración: ≤ ${c.SemiMarkovMaximo} en semanas`]
+      `H3 en F: sin memoria (p = ${c.HTresFValorP})`, `Con duración: ≤ ${c.SemiMarkovMaximo} en semanas`]
       .map((t, i, a) => ({ text: t, options: { breakLine: i < a.length - 1 } }))],
   { x: 6.75, y: 1.3, w: 2.8, h: 2.8, fontSize: 16, paraSpaceAfter: 8 });
   d.pie(s, "Riesgo de salir de cada estado según las semanas que lleva en él, contra el constante de Markov.");
@@ -396,20 +396,22 @@ function conclusiones() {
   const s = d.lamina("Conclusiones", "Conclusión");
   [
     "La propensión a lesionarse es real y persiste después de la edad y el rol.",
-    "Con la cadena, cada jugador tiene semanas esperadas y una prima desde su estado de hoy.",
-    "Límite: son reportes, no diagnósticos. Siguiente paso: semi-Markov en la reserva.",
+    `Cada jugador tiene su prima: el salario de las semanas que se espera que pierda, con ${c.MejoraMaePct} menos error que el promedio.`,
+    "Límite: son reportes, no diagnósticos. Siguiente: que salir de la reserva dependa de cuánto lleva ahí (semi-Markov).",
   ].forEach((p, i) => d.numerado(s, { y: 1.25 + i * 1.0, numero: i + 1, contenido: p }));
   d.gracias(s);
   notas(s, "Conclusiones", [
     "Para cerrar, tres ideas. Primera: la propensión a lesionarse existe y persiste después de la",
-    "edad y el rol; la etiqueta injury prone es en parte edad y carga, pero sobre todo es",
-    "propensión. Segunda, lo que cambia para un equipo o una aseguradora: con la cadena se",
-    "calculan, desde el estado de hoy, las semanas esperadas y la prima de cada jugador. Un jugador",
-    `fuera tarda ${c.RegresoF} semanas en volver, pero uno en la reserva vuelve en la temporada solo`,
-    `con probabilidad ${c.VuelveR}, y eso decide si esperarlo o buscar reemplazo. Tercera, los`,
-    "límites: son reportes de los equipos y no diagnósticos, la exposición está en semanas y no en",
-    "jugadas, y la reserva tiene estancias mínimas. El siguiente paso es un semi-Markov para la",
-    "reserva y medir la exposición en jugadas. Gracias.",
+    "edad y el rol. Segunda: cada jugador tiene su prima. La cadena calcula cuántas de las",
+    `${c.Temporada} semanas se espera que pase fuera o en la reserva, que son las que cubre el`,
+    "seguro, y la prima es su salario de esas semanas. Por eso la prima de",
+    `${c.FragilNombre}, ${c.FragilTasa}, quiere decir que se espera que pase fuera o en la reserva`,
+    `el ${c.FragilTasa} de sus partidos. Esas semanas el modelo las predice con`,
+    `${c.MejoraMaePct} menos error que el porcentaje de juegos jugados. Tercera, los límites: son`,
+    "reportes de los equipos y no diagnósticos, y la reserva tiene una estancia mínima que Markov no",
+    "ve, porque supone que la probabilidad de salir no depende de cuánto lleva el jugador ahí. Eso",
+    `cambia las cifras a lo más ${c.SemiMarkovMaximo}; el siguiente paso es un modelo semi-Markov,`,
+    "donde sí depende. Gracias.",
   ]);
 }
 

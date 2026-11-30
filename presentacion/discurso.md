@@ -3,7 +3,7 @@
 Generado por `presentacion.js` con las notas de cada lámina; no se edita a mano. Las cifras
 salen de `resultados/tablas/cifras.json`. Los minutos son a 125 palabras por minuto.
 
-Total: 2273 palabras, 18.2 minutos.
+Total: 2294 palabras, 18.4 minutos.
 
 ## 1. Portada (39 palabras, 0.31 min)
 
@@ -65,6 +65,6 @@ Falta saber si todo esto predice mejor. Entrenamos hasta 2023 y evaluamos en 202
 
 Este es el hallazgo del proyecto. La propensión a lesionarse es real: aparece en las 9 posiciones, sobrevive a controlar la edad y el rol, que explican solo el 13% de su variación, y no es ruido de pocas semanas, porque la credibilidad ya descuenta la mala suerte. Y se puede cobrar: dos mariscales de la misma posición tienen primas que difieren 2.7 veces en proporción al salario, y esa diferencia sale de su historial, con su incertidumbre. Lo que hoy es una etiqueta subjetiva, injury prone, se vuelve una cantidad que se estima, se valida fuera de muestra con 27% menos error que el porcentaje de juegos jugados y se tarifica. Para quien firma un contrato o vende un seguro, eso cambia la conversación: ya no se discute si un jugador es frágil, sino cuánto, con qué certeza y cuánto cuesta cubrirlo.
 
-## 16. Conclusiones (134 palabras, 1.07 min)
+## 16. Conclusiones (155 palabras, 1.24 min)
 
-Para cerrar, tres ideas. Primera: la propensión a lesionarse existe y persiste después de la edad y el rol; la etiqueta injury prone es en parte edad y carga, pero sobre todo es propensión. Segunda, lo que cambia para un equipo o una aseguradora: con la cadena se calculan, desde el estado de hoy, las semanas esperadas y la prima de cada jugador. Un jugador fuera tarda 7.9 semanas en volver, pero uno en la reserva vuelve en la temporada solo con probabilidad 37%, y eso decide si esperarlo o buscar reemplazo. Tercera, los límites: son reportes de los equipos y no diagnósticos, la exposición está en semanas y no en jugadas, y la reserva tiene estancias mínimas. El siguiente paso es un semi-Markov para la reserva y medir la exposición en jugadas. Gracias.
+Para cerrar, tres ideas. Primera: la propensión a lesionarse existe y persiste después de la edad y el rol. Segunda: cada jugador tiene su prima. La cadena calcula cuántas de las 17 semanas se espera que pase fuera o en la reserva, que son las que cubre el seguro, y la prima es su salario de esas semanas. Por eso la prima de Matt Stafford, 14.7%, quiere decir que se espera que pase fuera o en la reserva el 14.7% de sus partidos. Esas semanas el modelo las predice con 27% menos error que el porcentaje de juegos jugados. Tercera, los límites: son reportes de los equipos y no diagnósticos, y la reserva tiene una estancia mínima que Markov no ve, porque supone que la probabilidad de salir no depende de cuánto lleva el jugador ahí. Eso cambia las cifras a lo más 4.6%; el siguiente paso es un modelo semi-Markov, donde sí depende. Gracias.
