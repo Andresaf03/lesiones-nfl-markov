@@ -130,7 +130,14 @@ def forest(
     ax.axvline(0, color=TINTA_2, linewidth=0.8, linestyle="--", zorder=1)
     ax.hlines(y, bajo, alto, color=TINTA, linewidth=1.6, zorder=2)
     ax.plot(
-        valor, y, "o", color=AZUL, markersize=8, markeredgecolor=FONDO, markeredgewidth=1.2, zorder=3
+        valor,
+        y,
+        "o",
+        color=AZUL,
+        markersize=8,
+        markeredgecolor=FONDO,
+        markeredgewidth=1.2,
+        zorder=3,
     )
     ax.set_yticks(y, nombres, fontsize=13, color=TINTA)
     ax.tick_params(axis="y", length=0)

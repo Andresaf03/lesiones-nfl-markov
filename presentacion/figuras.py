@@ -13,6 +13,7 @@ from __future__ import annotations
 import json
 import logging
 
+import estilo_figuras as ef
 import matplotlib.pyplot as plt
 import numpy as np
 import polars as pl
@@ -20,8 +21,6 @@ from estocastico.config import CONFIG
 from estocastico.lesiones import actuarial, ajuste, cifras, m3x, tablas
 from matplotlib.colors import LinearSegmentedColormap
 from matplotlib.ticker import PercentFormatter
-
-import estilo_figuras as ef
 
 log = logging.getLogger(__name__)
 

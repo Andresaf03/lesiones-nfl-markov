@@ -50,7 +50,8 @@ def medidas(P: Matriz, horizonte: int, config: Config) -> dict[str, float]:
         for estado in ("L", "F", "R")
     }
     # El regreso desde R es un promedio largo; esta probabilidad dice qué fracción
-    # vuelve antes de que acabe la temporada, que es lo que le importa al equipo.
+    # vuelve en `horizonte` partidos, lo que dura una temporada. Quien entra a media
+    # temporada tiene menos partidos, así que dentro de la misma temporada vuelven menos.
     resultado["vuelve_desde_R"] = markov.prob_alcanzar(
         markov.condicionar_sin(P, e.indice("X")), e.indice("R"), sano, horizonte
     )

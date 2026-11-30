@@ -22,9 +22,9 @@ que compra la póliza estando sano. El punto es la media posterior y la barra, e
 
 1. **La posición manda en la prima.** Un RB típico cuesta 12.2 % de su salario por temporada, un QB
    6.6 % y un especialista (ST) 4.6 %. El riesgo semanal del QB es menos de la mitad que el de un WR.
-2. **Importa dónde está el jugador hoy.** Desde L vuelve a estar disponible en 3.6 semanas en
+2. **Importa dónde está el jugador hoy.** Desde L vuelve a S, sin designación, en 3.6 semanas en
    promedio y desde F en 7.9. El 18 % de los jugadores sanos llega a la reserva en una temporada, y
-   solo el 37 % de los que entran regresa antes de que acabe.
+   solo el 37 % de los que entran regresa en los 17 partidos siguientes.
 3. **La propensión a lesionarse existe y se puede separar de la suerte.** Las lesiones por jugador
    están sobredispersas en las nueve posiciones, y el historial propio pesa la mitad después de 37 a
    114 semanas sano. Stafford y Mahomes son QB, pero Stafford cuesta 2.7 veces más por unidad de
@@ -174,8 +174,8 @@ verosimilitud cerrada y posterior conjugada.
 | Covariable | Cambio | Riesgo × | IC90 |
 |---|---|---:|---:|
 | Edad | un año más | 1.025 | 1.017 a 1.033 |
-| Rol previo | de 0 a 100 % de los snaps | 1.70 | 1.58 a 1.83 |
-| Novato | primera temporada | 0.99 | 0.93 a 1.07 |
+| Rol previo | de 0 a 100 % de los snaps | 1.703 | 1.583 a 1.832 |
+| Novato | primera temporada | 0.994 | 0.926 a 1.066 |
 
 Edad y rol explican el 13 % de la varianza de la propensión, de 3 % en LB a 26 % en QB. Como el rol es
 el de la temporada anterior y la exposición sigue en semanas, ese 13 % es más bien un piso de lo que
@@ -246,7 +246,7 @@ make todo
 documento y arma las láminas. `make entregables` copia los dos PDF y el `.pptx` a `entregables/`; el
 `.pptx` se abre en Google Slides con Archivo → Importar diapositivas. `entregables/documento.docx` es
 una exportación del documento con pandoc para editarlo en Google Docs; `make` no la regenera, así que
-refleja el documento del 29 de noviembre. `make ayuda` lista el resto de los objetivos, y cada etapa
+refleja el documento de la v2.1. `make ayuda` lista el resto de los objetivos, y cada etapa
 también corre sola:
 
 ```bash
@@ -329,7 +329,8 @@ si R se parte en un estado por semana de estancia.
 | Versión | Qué tiene | Dónde |
 |---|---|---|
 | v1.0 | M0 a M3, H1 a H5, la prima y la validación | rama `v1` y etiqueta `v1.0` |
-| v2.0 | lo anterior más M3x y H6 (¿la propensión persiste después de edad y rol?) | rama `v2` y etiqueta `v2.0`; la rama sigue con las láminas nuevas y la revisión final |
+| v2.0 | lo anterior más M3x y H6 (¿la propensión persiste después de edad y rol?) | etiqueta `v2.0` |
+| v2.1 | la entrega final: las mismas cifras, láminas en `.pptx`, conclusiones más claras y el documento en `.docx` | etiqueta `v2.1`; la rama `v2` suma la revisión final del texto |
 
 ## Licencia
 

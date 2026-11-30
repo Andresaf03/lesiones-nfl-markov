@@ -3,7 +3,7 @@
 Generado por `presentacion.js` con las notas de cada lámina; no se edita a mano. Las cifras
 salen de `resultados/tablas/cifras.json`. Los minutos son a 125 palabras por minuto.
 
-Total: 2294 palabras, 18.4 minutos.
+Total: 2302 palabras, 18.4 minutos.
 
 ## 1. Portada (39 palabras, 0.31 min)
 
@@ -21,9 +21,9 @@ Hoy la respuesta habitual es el porcentaje de juegos jugados y, cuando es bajo, 
 
 La información viene de nflverse, que publica datos abiertos de la NFL: reportes semanales de lesiones, rosters semanales, el calendario de partidos y los contratos de OverTheCap. Para la extensión usamos también la participación en las jugadas, los snaps, y la edad. Con eso construimos 267,853 semanas de jugador en 20,037 cadenas de temporada de 5,892 jugadores. El 99.5% de las designaciones del reporte encuentra su semana en los rosters, así que las dos fuentes cuentan la misma historia. Ajustamos con 2017 a 2019 y 2021 a 2023, y dejamos 2024 y 2025 para validar fuera de muestra. Quitamos 2016 y 2020 porque en esos años los datos se registran con otras reglas, y mezclarlos haría pasar un cambio de definición por un cambio en las lesiones. Y una advertencia desde el inicio: son reportes de los equipos, no diagnósticos médicos.
 
-## 5. Del proceso estocástico a la NFL (150 palabras, 1.20 min)
+## 5. Del proceso estocástico a la NFL (151 palabras, 1.21 min)
 
-Esta lámina resume cómo plasmamos el curso en otro campo: cada herramienta tiene una traducción y responde una pregunta concreta. La cadena de Markov es el estado semanal del jugador, y sus potencias dicen dónde estará las próximas semanas. El estado absorbente es la salida del roster, que para el seguro es el fin de la póliza. El análisis de primer paso da cuántas semanas tarda en volver a estar disponible, que es lo que un equipo necesita para decidir si espera al jugador o busca un reemplazo. Sumar las probabilidades de ocupación de los estados que pagan da las semanas cubiertas y, con eso, la prima. La Dirichlet es la credibilidad de Bühlmann, que acerca cada posición a la liga cuando tiene pocos datos. Y la Poisson-Gamma de Greenwood y Yule mide la propensión de cada jugador. Así el problema de negocio se traduce entero a objetos del curso.
+Esta lámina resume cómo plasmamos el curso en otro campo: cada herramienta tiene una traducción y responde una pregunta concreta. La cadena de Markov es el estado semanal del jugador, y sus potencias dicen dónde estará las próximas semanas. El estado absorbente es la salida del roster, que para el seguro es el fin de la póliza. El análisis de primer paso da cuántas semanas tarda en volver a S, sin designación, que es lo que un equipo necesita para decidir si espera al jugador o busca un reemplazo. Sumar las probabilidades de ocupación de los estados que pagan da las semanas cubiertas y, con eso, la prima. La Dirichlet es la credibilidad de Bühlmann, que acerca cada posición a la liga cuando tiene pocos datos. Y la Poisson-Gamma de Greenwood y Yule mide la propensión de cada jugador. Así el problema de negocio se traduce entero a objetos del curso.
 
 ## 6. Cinco estados por semana (139 palabras, 1.11 min)
 
@@ -33,9 +33,9 @@ Cada semana con partido el jugador está en uno de cinco estados. S es disponibl
 
 El modelo tiene tres capas. M1 es la matriz de la liga por máxima verosimilitud: cuántas veces se pasó de un estado a otro entre todas las salidas del primero. M2 da a cada posición su propia matriz con una previa Dirichlet centrada en la liga; la media posterior pondera la posición y la liga con un peso que crece con los datos. M3 cuenta las lesiones de cada jugador y supone que son Poisson con una tasa propia, que a su vez es Gamma en su posición; su posterior vuelve a ser una credibilidad. La prima pura es el salario por partido por las semanas esperadas en F o R durante los 17 partidos. Los supuestos son tres: Markov de orden uno, probabilidades que no cambian en la temporada y permanencias sin memoria. Los ponemos a prueba más adelante.
 
-## 8. M1: la reserva cuesta el resto del año (158 palabras, 1.26 min)
+## 8. M1: la reserva cuesta el resto del año (165 palabras, 1.32 min)
 
-Con las 183,488 transiciones de entrenamiento estimamos la matriz de la liga. La diagonal domina, como se espera en una escala semanal. Lo interesante sale del análisis de primer paso: desde limitado, volver a estar disponible toma en promedio 3.6 semanas; desde fuera, 7.9; y desde la reserva, 36.5. Ese último número hay que leerlo con cuidado, porque solo el 37% de quienes entran a la reserva vuelve en la misma temporada. Es decir, la reserva casi siempre cuesta el resto del año. Además, un jugador sano llega a la reserva en algún momento de la temporada con probabilidad de 18%, casi uno de cada cinco. La matriz fundamental da otra cifra: un jugador sano pasa en promedio 99 semanas de partido en el roster antes de salir, unas 5.8 temporadas. Hay que leerla como el ritmo de salida dentro de la temporada, no como la duración de una carrera. Todo esto sale de la cadena, sin simular.
+Con las 183,488 transiciones de entrenamiento estimamos la matriz de la liga. La diagonal domina, como se espera en una escala semanal. Lo interesante sale del análisis de primer paso: desde limitado, volver a S, sin designación, toma en promedio 3.6 semanas; desde fuera, 7.9; y desde la reserva, 36.5. Ese último número hay que leerlo con cuidado, porque solo el 37% de quienes entran a la reserva vuelve en los 17 partidos siguientes, lo que dura una temporada. Es decir, la reserva casi siempre cuesta el resto del año. Además, un jugador sano llega a la reserva en algún momento de la temporada con probabilidad de 18%, casi uno de cada cinco. La matriz fundamental da otra cifra: un jugador sano pasa en promedio 99 semanas de partido en el roster antes de salir, unas 5.8 temporadas. Hay que leerla como el ritmo de salida dentro de la temporada, no como la duración de una carrera. Todo esto sale de la cadena, sin simular.
 
 ## 9. M2: cada posición, su frecuencia (166 palabras, 1.33 min)
 

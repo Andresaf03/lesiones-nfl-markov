@@ -134,7 +134,7 @@ function traduccion() {
   d.tabla(s, [
     ["Cadena de Markov", "Estado semanal: S, L, F, R o X", "¿Dónde estará la semana que viene?"],
     ["Estado absorbente", "Salida del roster: fin de la póliza", "¿Hasta cuándo cubre el seguro?"],
-    ["Primer paso", "Semanas para volver a estar disponible", "¿Lo espero o busco reemplazo?"],
+    ["Primer paso", "Semanas para volver a S", "¿Lo espero o busco reemplazo?"],
     ["Ocupación Σ Pᵏ", "Semanas en F o R en la temporada", "¿Cuánto cuesta el seguro?"],
     ["Dirichlet", "Credibilidad por posición", "¿Cuánto pesa la posición?"],
     ["Poisson-Gamma", "Fragilidad del jugador", "¿Propenso o con mala suerte?"],
@@ -146,7 +146,7 @@ function traduccion() {
     "traducción y responde una pregunta concreta. La cadena de Markov es el estado semanal del",
     "jugador, y sus potencias dicen dónde estará las próximas semanas. El estado absorbente es la",
     "salida del roster, que para el seguro es el fin de la póliza. El análisis de primer paso da",
-    "cuántas semanas tarda en volver a estar disponible, que es lo que un equipo necesita para",
+    "cuántas semanas tarda en volver a S, sin designación, que es lo que un equipo necesita para",
     "decidir si espera al jugador o busca un reemplazo. Sumar las probabilidades de ocupación de",
     "los estados que pagan da las semanas cubiertas y, con eso, la prima. La Dirichlet es la",
     "credibilidad de Bühlmann, que acerca cada posición a la liga cuando tiene pocos datos. Y la",
@@ -215,15 +215,16 @@ function m1() {
   const s = d.lamina("M1: la reserva cuesta el resto del año", "Parámetros");
   d.figura(s, "matriz_liga", { x: 0.35, y: 1.05, wMax: 5.7, hMax: 3.85 });
   d.cifra(s, { x: 6.5, y: 1.1, w: 3.0, valor: c.RegresoF, etiqueta: "semanas para volver a S desde F" });
-  d.cifra(s, { x: 6.5, y: 2.65, w: 3.0, valor: c.VuelveR, etiqueta: "de quienes entran a R vuelve en la temporada" });
+  d.cifra(s, { x: 6.5, y: 2.65, w: 3.0, valor: c.VuelveR, etiqueta: `de quienes entran a R vuelve en ${c.Temporada} partidos` });
   d.pie(s, `Matriz de la liga con ${c.Transiciones} transiciones; primer paso sobre la cadena sin X.`);
   notas(s, "M1: la reserva cuesta el resto del año", [
     `Con las ${c.Transiciones} transiciones de entrenamiento estimamos la matriz de la liga. La`,
     "diagonal domina, como se espera en una escala semanal. Lo interesante sale del análisis de",
-    `primer paso: desde limitado, volver a estar disponible toma en promedio ${c.RegresoL} semanas;`,
-    `desde fuera, ${c.RegresoF}; y desde la reserva, ${c.RegresoR}. Ese último número hay que`,
-    `leerlo con cuidado, porque solo el ${c.VuelveR} de quienes entran a la reserva vuelve en la`,
-    "misma temporada. Es decir, la reserva casi siempre cuesta el resto del año. Además, un jugador",
+    `primer paso: desde limitado, volver a S, sin designación, toma en promedio ${c.RegresoL}`,
+    `semanas; desde fuera, ${c.RegresoF}; y desde la reserva, ${c.RegresoR}. Ese último número hay`,
+    `que leerlo con cuidado, porque solo el ${c.VuelveR} de quienes entran a la reserva vuelve en`,
+    `los ${c.Temporada} partidos siguientes, lo que dura una temporada. Es decir, la reserva casi`,
+    "siempre cuesta el resto del año. Además, un jugador",
     "sano llega a la reserva en algún momento de la temporada con probabilidad de",
     `${c.ReservaTemporada}, casi uno de cada cinco. La matriz fundamental da otra cifra: un jugador`,
     `sano pasa en promedio ${c.VidaRoster} semanas de partido en el roster antes de salir, unas`,
@@ -483,7 +484,7 @@ function respaldoAbsorcion() {
   const s = d.lamina("Respaldo: absorción por posición", "Respaldo");
   tablaRespaldo(s, ["Grupo", "Desde L", "Desde F", "Desde R", "Vuelve de R", "Llega a R", "En el roster"],
     tablas.analisis_cadena, { colW: [1.1, 0.85, 0.85, 0.85, 1.15, 2.25, 1.95], rowH: 0.3, fontSize: 11 });
-  d.pie(s, "Semanas hasta volver a S (primer paso), probabilidades en una temporada y semanas en el roster.");
+  d.pie(s, `Semanas hasta volver a S (primer paso), probabilidades en ${c.Temporada} partidos y semanas en el roster.`);
   notas(s, "Respaldo: absorción por posición", ["Intervalos al 90% de la posterior de M2."], { respaldo: true });
 }
 
