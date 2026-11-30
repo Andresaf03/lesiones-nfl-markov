@@ -39,14 +39,14 @@
 \title{Lesiones en la NFL como modelo multiestado:\\
   disponibilidad esperada y prima de un seguro de salario}
 \author{Andrés Álvarez Flores\\[2pt]\small Procesos Estocásticos, ITAM}
-\date{\today}
+\date{2 de diciembre de 2026}
 
 \begin{document}
 
 \maketitle
 
 \begin{abstract}
-  ¿Cuántas semanas estará disponible un jugador de la NFL y cuánto cuesta asegurar su salario contra lesión? Respondemos con una cadena de Markov semanal con estados disponible, limitado, fuera, reserva por lesión y salida del roster, estimada con \cifraTransiciones{} transiciones de 2017 a 2023, sin 2020. La credibilidad bayesiana Dirichlet combina la matriz de la liga con la de cada posición, y un modelo Poisson-Gamma estima la fragilidad de cada jugador. Las pruebas rechazan los supuestos de Markov con efectos pequeños y confirman que la propensión a lesionarse existe en todas las posiciones. Una extensión muestra que la edad y el rol de la temporada anterior explican el \cifraVarianzaExplicada{} de la varianza de esa propensión y que el resto persiste, aunque la carga de cada semana queda sin medir. Con la matriz fundamental y el análisis de primer paso obtenemos tiempos de regreso y semanas esperadas; la prima pura de un jugador típico va de \cifraPrimaMinima{} a \cifraPrimaMaxima{} del salario según la posición. En las temporadas 2024 y 2025 el modelo reduce en \cifraMejoraMaePct{} el error de las semanas perdidas frente al porcentaje de juegos jugados.
+  ¿Cuántas semanas estará disponible un jugador de la NFL y cuánto cuesta asegurar su salario contra lesión? Respondemos con una cadena de Markov semanal con estados disponible, limitado, fuera, reserva por lesión y salida del roster, estimada con \cifraTransiciones{} transiciones de 2017 a 2023, excluyendo 2020. La credibilidad bayesiana Dirichlet combina la matriz de la liga con la de cada posición, y un modelo Poisson-Gamma estima la fragilidad de cada jugador. Las pruebas rechazan los supuestos de Markov con efectos pequeños y confirman que la propensión a lesionarse existe en todas las posiciones. Una extensión muestra que la edad y el rol de la temporada anterior explican el \cifraVarianzaExplicada{} de la varianza de esa propensión y que el resto persiste, aunque la carga de cada semana queda sin medir. Con la matriz fundamental y el análisis de primer paso obtenemos tiempos de regreso y semanas esperadas; la prima pura de un jugador típico va de \cifraPrimaMinima{} a \cifraPrimaMaxima{} del salario según la posición. En las temporadas 2024 y 2025 el modelo reduce en \cifraMejoraMaePct{} el error de las semanas perdidas frente al porcentaje de juegos jugados.
 \end{abstract}
 
 \input{secciones/01_problema}

@@ -303,3 +303,13 @@ La v1 quedó congelada en el release `v1.0` (commit `0bcee5f`). Esta fase trabaj
   - Verificado: pasan 112 pruebas; ruff limpio; dos `make codigo` dejan `resultados/` idéntico entre sí y a HEAD, y contra `v1.0` solo hay inserciones. El documento tiene 20 páginas con cuerpo de 15, 0 cajas desbordadas y 0 referencias indefinidas. Las láminas son 23 (16 + 7). El discurso tiene 2,302 palabras (18.4 min) y el guion sube a 19.8 minutos porque la lámina 8 pasa a 1.4.
   - `entregables/documento.docx` no se rehízo: no trae las tres frases corregidas del documento.
   - Extensiones: no hacen falta. Las dos baratas, M2+M3x en jugadores sin historial y el regreso desde R dentro de la misma temporada, quedan como trabajo futuro.
+- [x] **E7.13** Versión entregada de Andrés en Docs y Slides (30 nov) · `docs(entrega): sync final text with delivered Docs and Slides`
+  - Andrés le dio formato a mano al documento en Google Docs y a las láminas en Google Slides. Al compararlos con la v2.1, sus cambios de texto fueron pocos:
+    - En el documento: la fecha (2 de diciembre de 2026), «excluyendo 2020» en el resumen y quitar de las conclusiones la frase sobre las herramientas del curso.
+    - En las láminas: quitar los pies de las láminas 2 y 5 y reordenar el respaldo (primas, validación, absorción, limitaciones, derivaciones, prima por posición y H6).
+  - Esos cambios pasaron a `main.tex`, `06_propuesta_conclusiones.tex`, `presentacion.js` y `guion.md`. El cuerpo sigue en 15 páginas y no se mueve ninguna cifra.
+  - En Drive, con reemplazos de texto que conservan su formato, entraron las correcciones de E7.12 en el Doc y las Slides:
+    - Las notas de la lámina 16 eran las de antes de E7.11; ahora son las de `discurso.md`.
+    - «1 de septiembre de 2026» (error) quedó como «1 de septiembre de esa temporada», también en `03_fuentes.tex`.
+    - Se quitó un «Released.» suelto en la referencia de nflreadpy.
+  - Después Andrés corrigió a mano en el Doc el pie repetido de la tabla 5 y la ecuación de M3x, que se salía del margen (ahora va en dos renglones). Su versión quedó en `entregables/`, exportada de Drive y sin metadatos personales: `documento_entregado.pdf`, `documento.docx` (reemplaza la exportación de pandoc), `presentacion_entregada.pdf` y su `.pptx`. Lo que genera `make` (`documento.pdf`, `presentacion.pdf` y `.pptx`) se queda junto, con el mismo texto y las mismas cifras; el README enlaza las dos.

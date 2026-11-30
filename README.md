@@ -9,9 +9,14 @@ fragilidad propia de cada jugador. Con eso sale la prima de un seguro de salario
 
 Andrés Álvarez Flores, ITAM, otoño de 2026. Empezó como proyecto final de Procesos Estocásticos.
 
-**[Documento (PDF)](entregables/documento.pdf)** · **[Presentación (PDF)](entregables/presentacion.pdf)** ·
-[Documento (.docx)](entregables/documento.docx) · [Presentación (.pptx)](entregables/presentacion.pptx) ·
+**[Documento (PDF)](entregables/documento_entregado.pdf)** ·
+**[Presentación (PDF)](entregables/presentacion_entregada.pdf)** ·
+[Documento (.docx)](entregables/documento.docx) · [Presentación (.pptx)](entregables/presentacion_entregada.pptx) ·
 [Lo que se dice en cada lámina](presentacion/discurso.md)
+
+Lo mismo como lo genera `make`, con el mismo texto y las mismas cifras:
+[documento en LaTeX](entregables/documento.pdf) · [láminas](entregables/presentacion.pdf)
+([.pptx](entregables/presentacion.pptx))
 
 ![Prima pura de una temporada como porcentaje del salario por posición](resultados/figuras/png/prima_posicion.png)
 
@@ -243,10 +248,11 @@ make todo
 ```
 
 `make todo` descarga los datos (unos minutos la primera vez), corre todas las etapas, compila el
-documento y arma las láminas. `make entregables` copia los dos PDF y el `.pptx` a `entregables/`; el
-`.pptx` se abre en Google Slides con Archivo → Importar diapositivas. `entregables/documento.docx` es
-una exportación del documento con pandoc para editarlo en Google Docs; `make` no la regenera, así que
-refleja el documento de la v2.1. `make ayuda` lista el resto de los objetivos, y cada etapa
+documento y arma las láminas. `make entregables` copia a `entregables/` el PDF del documento, el de
+las láminas y su `.pptx`, que se abre en Google Slides con Archivo → Importar diapositivas. La versión
+entregada (`documento_entregado.pdf`, `documento.docx`, `presentacion_entregada.pdf` y su `.pptx`)
+parte de esos archivos con el formato hecho a mano en Google Docs y Slides. Tiene el mismo texto y las
+mismas cifras, y `make` no la regenera. `make ayuda` lista el resto de los objetivos, y cada etapa
 también corre sola:
 
 ```bash
@@ -300,7 +306,8 @@ resuelven a mano.
 ├── documento/                LaTeX: main.tex, secciones/, tikz/, referencias.bib
 ├── presentacion/             láminas con pptxgenjs: presentacion.js, figuras.py, guion.md
 │                             y discurso.md (notas de cada lámina, generado)
-├── entregables/              documento.pdf y .docx, presentacion.pdf y presentacion.pptx
+├── entregables/              versión entregada (documento_entregado.pdf, documento.docx,
+│                             presentacion_entregada.pdf y .pptx) y lo que copia make
 ├── docs/                     regla de estados, covariables y opciones evaluadas
 ├── specs.md, PLAN.md         alcance y bitácora del proyecto
 └── datos/                    crudos y procesados (no se versiona)
@@ -330,7 +337,7 @@ si R se parte en un estado por semana de estancia.
 |---|---|---|
 | v1.0 | M0 a M3, H1 a H5, la prima y la validación | rama `v1` y etiqueta `v1.0` |
 | v2.0 | lo anterior más M3x y H6 (¿la propensión persiste después de edad y rol?) | etiqueta `v2.0` |
-| v2.1 | la entrega final: las mismas cifras, láminas en `.pptx`, conclusiones más claras y el documento en `.docx` | etiqueta `v2.1`; la rama `v2` suma la revisión final del texto |
+| v2.1 | la entrega final: las mismas cifras, láminas en `.pptx`, conclusiones más claras y el documento en `.docx` | etiqueta `v2.1`; la rama `v2` suma la revisión final del texto y la versión entregada con formato de Docs y Slides |
 
 ## Licencia
 

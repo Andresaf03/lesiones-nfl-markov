@@ -23,7 +23,7 @@ Lo que se dice en cada lámina va en sus notas, que `presentacion.js` también e
 | 15 | **Conclusión** | **El hallazgo** | 1.2 | 18.5 | La propensión a lesionarse es real, persiste y se puede cobrar |
 | 16 | Conclusión | Conclusiones | 1.3 | 19.8 | Cada jugador tiene su prima, el salario de las semanas que se espera que pierda; límites y siguiente paso |
 
-Las siete láminas de respaldo (limitaciones, derivaciones, prima por posición, primas de los ejemplos, H6 por posición, validación y absorción por posición) van después de «Gracias», no cuentan en el tiempo y se usan solo si preguntan. Si en el ensayo falta tiempo, se acorta primero el detalle de los estados (lámina 6); si sobra, lo aprovechan mejor la traducción del curso (lámina 5) y el hallazgo (lámina 15).
+Las siete láminas de respaldo (primas de los ejemplos, validación, absorción por posición, limitaciones, derivaciones, prima por posición y H6 por posición) van después de «Gracias», no cuentan en el tiempo y se usan solo si preguntan. Si en el ensayo falta tiempo, se acorta primero el detalle de los estados (lámina 6); si sobra, lo aprovechan mejor la traducción del curso (lámina 5) y el hallazgo (lámina 15).
 
 ## Ensayo
 

@@ -65,7 +65,6 @@ function dosMariscales() {
   ].forEach(([valor, etiqueta], i) => d.cifra(s, { x: MARGEN + i * 3.1, y: 1.2, w: 2.8, valor, etiqueta }));
   d.texto(s, "Misma posición, primas muy distintas. ¿De dónde sale la diferencia?",
     { x: MARGEN, y: 3.25, w: 9, h: 0.5, fontSize: 20, objectName: "remate" });
-  d.pie(s, `Prima pura de una temporada de ${c.Temporada} partidos, comprada sano (M2+M3).`);
   notas(s, "Dos mariscales, dos primas", [
     `Empiezo con el resultado. ${c.FragilNombre} y ${c.QBPagadoNombre} juegan la misma posición,`,
     `mariscal de campo, y ganan ${c.FragilSalario} y ${c.QBPagadoSalario} millones de dólares al`,
@@ -140,7 +139,6 @@ function traduccion() {
     ["Poisson-Gamma", "Fragilidad del jugador", "¿Propenso o con mala suerte?"],
   ], { y: 1.1, rowH: 0.6, colW: [2.4, 3.7, 2.9], estilos: [{ bold: true, color: C.accent1, fontSize: 17 },
     { fontSize: 16 }, { color: C.accent5, fontSize: 15 }] });
-  d.pie(s, "Azul: la herramienta del curso; negro: lo que es en la NFL; gris: la pregunta que responde.");
   notas(s, "Del proceso estocástico a la NFL", [
     "Esta lámina resume cómo plasmamos el curso en otro campo: cada herramienta tiene una",
     "traducción y responde una pregunta concreta. La cadena de Markov es el estado semanal del",
@@ -505,9 +503,8 @@ function escribirDiscurso() {
 }
 
 [portada, dosMariscales, hoyYPropuesta, datos, traduccion, estados, capas, m1, m2, m3, aguanta,
-  propension, primaJugador, prediccion, hallazgo, conclusiones, respaldoLimitaciones,
-  respaldoDerivaciones, respaldoPrimaPosicion, respaldoPrimas, respaldoH6, respaldoValidacion,
-  respaldoAbsorcion].forEach((f) => f());
+  propension, primaJugador, prediccion, hallazgo, conclusiones, respaldoPrimas, respaldoValidacion,
+  respaldoAbsorcion, respaldoLimitaciones, respaldoDerivaciones, respaldoPrimaPosicion, respaldoH6].forEach((f) => f());
 
 escribirDiscurso();
 d.guardar(path.join(__dirname, "presentacion.pptx")).catch((err) => {
