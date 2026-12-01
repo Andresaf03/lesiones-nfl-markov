@@ -327,3 +327,4 @@ La v1 quedó congelada en el release `v1.0` (commit `0bcee5f`). Esta fase trabaj
     - Dos `make codigo` dan `resultados/` idéntico, y contra `v1.0` solo hay inserciones (las macros nuevas).
     - Pasan 112 pruebas y ruff está limpio.
   - En las Slides de Andrés en Drive ya cambiaron el texto y las notas de las láminas 2, 13, 15 y 16. Falta que él importe la figura de la 13 y el respaldo nuevo.
+  - Andrés importó a sus Slides la lámina 13 y el respaldo de los MVPs y borró una copia de la 2 que había entrado de más. Quedan 24 láminas. `entregables/presentacion_entregada.pdf` y su `.pptx` se volvieron a exportar de Drive. Sus notas son las de `discurso.md`, más una frase suya en la portada (de dónde surgió el proyecto), que lleva las notas a unos 20.0 minutos a 125 palabras por minuto.
