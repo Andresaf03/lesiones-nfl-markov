@@ -72,6 +72,8 @@ class Config:
     semilla: int = 20261028
     # Generador aparte para lo que agrega M3x (v2): así no se mueven los sorteos de la v1.
     semilla_m3x: int = 20261031
+    # Y otro para las primas de los MVP de la presentación (actuarial.primas_mvp).
+    semilla_mvp: int = 20261201
     n_muestras_posterior: int = 4000
     # Todos los intervalos que se reportan (posterior, bootstrap) son al 90%.
     nivel_intervalo: float = 0.90

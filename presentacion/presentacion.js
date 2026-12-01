@@ -56,21 +56,22 @@ function portada() {
   ]);
 }
 
-function dosMariscales() {
-  const s = d.lamina("Dos mariscales, dos primas", "Problema");
+function dosMvps() {
+  const s = d.lamina("Dos MVPs, dos primas", "Problema");
   [
-    [c.FragilTasa, `${c.FragilNombre}: prima, % de sus ${c.FragilSalario} M al año`],
-    [c.QBPagadoTasa, `${c.QBPagadoNombre}: prima, % de sus ${c.QBPagadoSalario} M`],
-    [`${c.RazonFragilQB}×`, "más cara en proporción al salario"],
+    [c.LamarTasa, `${c.LamarNombre}: prima, % de sus ${c.LamarSalario} M al año`],
+    [c.AllenTasa, `${c.AllenNombre}: prima, % de sus ${c.AllenSalario} M`],
+    [`${c.RazonMvp}×`, "más cara en proporción al salario"],
   ].forEach(([valor, etiqueta], i) => d.cifra(s, { x: MARGEN + i * 3.1, y: 1.2, w: 2.8, valor, etiqueta }));
   d.texto(s, "Misma posición, primas muy distintas. ¿De dónde sale la diferencia?",
     { x: MARGEN, y: 3.25, w: 9, h: 0.5, fontSize: 20, objectName: "remate" });
-  notas(s, "Dos mariscales, dos primas", [
-    `Empiezo con el resultado. ${c.FragilNombre} y ${c.QBPagadoNombre} juegan la misma posición,`,
-    `mariscal de campo, y ganan ${c.FragilSalario} y ${c.QBPagadoSalario} millones de dólares al`,
-    `año. Según nuestro modelo, asegurar el salario de ${c.FragilNombre} contra lesiones durante una`,
-    `temporada cuesta ${c.FragilTasa} de lo que cobra; asegurar el de ${c.QBPagadoNombre},`,
-    `${c.QBPagadoTasa}. En proporción a su salario, el primero es ${c.RazonFragilQB} veces más caro.`,
+  notas(s, "Dos MVPs, dos primas", [
+    `Empiezo con el resultado. ${c.LamarNombre} y ${c.AllenNombre} juegan la misma posición,`,
+    `mariscal de campo, los dos han sido MVP y ganan ${c.LamarSalario} y ${c.AllenSalario} millones`,
+    "de dólares al año. Según nuestro modelo, asegurar",
+    `el salario de ${c.LamarNombre} contra lesiones durante una temporada cuesta ${c.LamarTasa} de`,
+    `lo que cobra; asegurar el de ${c.AllenNombre}, ${c.AllenTasa}. En proporción a su salario, el`,
+    `primero es ${c.RazonMvp} veces más caro.`,
     "Ese es el problema: dos jugadores que en el papel se parecen tienen riesgos muy distintos, y",
     "la forma en que hoy se mide la disponibilidad no los distingue. Importa porque un equipo",
     "firma contratos de decenas de millones y sigue pagando el salario mientras el jugador está",
@@ -325,7 +326,7 @@ function primaJugador() {
   d.figura(s, "primas_ejemplo", { x: 0.35, y: 1.2, wMax: 5.95, hMax: 3.5 });
   d.cifra(s, { x: 6.6, y: 1.1, w: 2.9, valor: `${c.PrimaMinima} a ${c.PrimaMaxima}`, tamano: 28,
     etiqueta: `jugador típico, de ${c.PrimaMinimaGrupo} a ${c.PrimaMaximaGrupo}` });
-  d.cifra(s, { x: 6.6, y: 2.65, w: 2.9, valor: c.PrimaQB, etiqueta: "QB típico: uno paga más y otro menos" });
+  d.cifra(s, { x: 6.6, y: 2.65, w: 2.9, valor: c.PrimaQB, etiqueta: "QB típico: los dos MVPs pagan más" });
   d.pie(s, `Prima de una temporada, comprada sano. Rombo: con recargo, el percentil ${c.PercentilRecargo} de la posterior.`);
   notas(s, "La prima, jugador por jugador", [
     "Con esto ya podemos poner precio. La póliza paga el salario de cada partido en que el jugador",
@@ -333,14 +334,15 @@ function primaJugador() {
     `${c.PrimaMinima} del salario en ${GRUPO[c.PrimaMinimaGrupo]} a ${c.PrimaMaxima} en`,
     `${GRUPO[c.PrimaMaximaGrupo]}, y en mariscales de campo es de ${c.PrimaQB}. Volvamos a los dos`,
     "del inicio. La posición es la misma, así que la diferencia sale de la fragilidad:",
-    `${c.FragilNombre} tiene ${c.FragilFragilidad}, más lesiones de las que esperaríamos de un`,
-    `mariscal típico y con exposición suficiente para creerlo, y su prima es ${c.FragilTasa}.`,
-    `${c.QBPagadoNombre} tiene ${c.QBPagadoFragilidad} y su prima es ${c.QBPagadoTasa}. La barra`,
-    "es el intervalo al 90% y el rombo, la prima con recargo, el percentil",
+    `${c.LamarNombre} tiene ${c.LamarFragilidad}, más lesiones de las que esperaríamos de un`,
+    `mariscal típico y con exposición suficiente para creerlo, y su prima es ${c.LamarTasa}.`,
+    `${c.AllenNombre} tiene ${c.AllenFragilidad}, un poco arriba del típico, y su prima es`,
+    `${c.AllenTasa}.`,
+    "La barra es el intervalo al 90% y el rombo, la prima con recargo, el percentil",
     `${c.PercentilRecargo}: el precio sube donde hay menos información. Con la extensión, como`,
-    `${c.FragilNombre} es veterano y titular, su edad y su rol multiplican su riesgo por`,
-    `${c.FragilRiesgoMtresx}, pero su propensión sigue en ${c.FragilPropensionMtresx} y su prima sube a`,
-    `${c.FragilTasaMtresx}.`,
+    `${c.LamarNombre} juega casi todas las jugadas, su edad y su rol multiplican su riesgo por`,
+    `${c.LamarRiesgoMtresx}, pero su propensión sigue en ${c.LamarPropensionMtresx} y su prima sube a`,
+    `${c.LamarTasaMtresx}.`,
   ]);
 }
 
@@ -372,7 +374,7 @@ function hallazgo() {
   [
     [`${c.HSeisRechazos} de ${c.HSeisGrupos}`, "posiciones con propensión después de edad y rol"],
     [c.VarianzaExplicada, "de la propensión la explican edad y rol"],
-    [`${c.RazonFragilQB}×`, `más cara la prima de ${c.FragilNombre} que la de ${c.QBPagadoNombre}`],
+    [`${c.RazonMvp}×`, `más cara la prima de ${c.LamarNombre} que la de ${c.AllenNombre}`],
   ].forEach(([valor, etiqueta], i) => d.cifra(s, { x: MARGEN + i * 3.1, y: 1.15, w: 2.8, valor, etiqueta }));
   d.caja(s, { x: MARGEN, y: 3.45, w: 9, h: 0.95, relleno: C.accent2, nombre: "hallazgo",
     contenido: "La propensión a lesionarse es real, persiste y se puede cobrar.",
@@ -381,8 +383,8 @@ function hallazgo() {
     "Este es el hallazgo del proyecto. La propensión a lesionarse es real: aparece en las",
     `${c.HSeisGrupos} posiciones, sobrevive a controlar la edad y el rol, que explican solo el`,
     `${c.VarianzaExplicada} de su variación, y no es ruido de pocas semanas, porque la credibilidad`,
-    "ya descuenta la mala suerte. Y se puede cobrar: dos mariscales de la misma posición tienen",
-    `primas que difieren ${c.RazonFragilQB} veces en proporción al salario, y esa diferencia sale de`,
+    "ya descuenta la mala suerte. Y se puede cobrar: dos MVPs de la misma posición tienen",
+    `primas que difieren ${c.RazonMvp} veces en proporción al salario, y esa diferencia sale de`,
     "su historial, con su incertidumbre. Lo que hoy es una etiqueta subjetiva, injury prone, se",
     `vuelve una cantidad que se estima, se valida fuera de muestra con ${c.MejoraMaePct} menos error`,
     "que el porcentaje de juegos jugados y se tarifica. Para quien firma un contrato o vende un",
@@ -404,8 +406,8 @@ function conclusiones() {
     "edad y el rol. Segunda: cada jugador tiene su prima. La cadena calcula cuántas de las",
     `${c.Temporada} semanas se espera que pase fuera o en la reserva, que son las que cubre el`,
     "seguro, y la prima es su salario de esas semanas. Por eso la prima de",
-    `${c.FragilNombre}, ${c.FragilTasa}, quiere decir que se espera que pase fuera o en la reserva`,
-    `el ${c.FragilTasa} de sus partidos. Esas semanas el modelo las predice con`,
+    `${c.LamarNombre}, ${c.LamarTasa}, quiere decir que se espera que pase fuera o en la reserva`,
+    `el ${c.LamarTasa} de sus partidos. Esas semanas el modelo las predice con`,
     `${c.MejoraMaePct} menos error que el porcentaje de juegos jugados. Tercera, los límites: son`,
     "reportes de los equipos y no diagnósticos, y la reserva tiene una estancia mínima que Markov no",
     "ve, porque supone que la probabilidad de salir no depende de cuánto lleva el jugador ahí. Eso",
@@ -460,6 +462,17 @@ function respaldoPrimas() {
   notas(s, "Respaldo: primas de los ejemplos", ["Regla fija: estrella más frágil, estrella más durable, QB y RB mejor pagados."], { respaldo: true });
 }
 
+function respaldoMvps() {
+  const s = d.lamina("Respaldo: los dos MVPs", "Respaldo");
+  const fin = tablaRespaldo(s, ["Jugador", "Salario", "Fragilidad", "Semanas", "Pura", "Recargo", "% salario"],
+    tablas.primas_mvp, { colW: [2.4, 0.95, 1.1, 1.05, 0.95, 1.1, 1.45], fontSize: 11 });
+  tablaRespaldo(s, ["Jugador", "Frag. M3", "Propensión", "Edad y rol", "Frag. M3x", "Prima M3", "Prima M3x"],
+    tablas.m3x_primas_mvp, { y: fin + 0.3, colW: [2.4, 1.0, 1.1, 1.1, 1.1, 1.1, 1.2], fontSize: 11 });
+  d.pie(s, "Millones de dólares; semanas en F o R; M3x con la edad de 2024 y el rol de 2023.");
+  notas(s, "Respaldo: los dos MVPs", ["Los elegí para la plática, no por la regla fija; mismo método que los ejemplos."],
+    { respaldo: true });
+}
+
 function respaldoH6() {
   const s = d.lamina("Respaldo: H6 por posición", "Respaldo");
   tablaRespaldo(s, ["Grupo", "Jugadores", "CV sin edad ni rol", "CV con edad y rol", "Var. explicada", "RV a = ∞", "Valor p"],
@@ -502,8 +515,8 @@ function escribirDiscurso() {
   fs.writeFileSync(path.join(__dirname, "discurso.md"), partes.join("\n") + "\n");
 }
 
-[portada, dosMariscales, hoyYPropuesta, datos, traduccion, estados, capas, m1, m2, m3, aguanta,
-  propension, primaJugador, prediccion, hallazgo, conclusiones, respaldoPrimas, respaldoValidacion,
+[portada, dosMvps, hoyYPropuesta, datos, traduccion, estados, capas, m1, m2, m3, aguanta,
+  propension, primaJugador, prediccion, hallazgo, conclusiones, respaldoPrimas, respaldoMvps, respaldoValidacion,
   respaldoAbsorcion, respaldoLimitaciones, respaldoDerivaciones, respaldoPrimaPosicion, respaldoH6].forEach((f) => f());
 
 escribirDiscurso();

@@ -144,8 +144,8 @@ Todos los posteriores son conjugados, así que no hace falta MCMC ni Stan.
 - [x] Cada hipótesis H1 a H6 tiene estadístico, valor p o intervalo y una frase de interpretación.
 - [x] Toda cifra del documento y de las láminas viene de `resultados/`. Solo quedan a mano definiciones, como el orden de la cadena, los años de la muestra o el nivel del 90%.
 - [x] El documento tiene las seis secciones pedidas, en ese orden, en 15 páginas más apéndice.
-- [x] La presentación tiene 16 láminas (más 7 de respaldo) y el guion suma 19.8 minutos, con margen hasta 20.
-- [ ] La presentación dura entre 18 y 20 minutos en ensayo. Las notas de `presentacion/discurso.md` dan 18.4 minutos a 125 palabras por minuto y 19.8 con las transiciones (E7.12); falta el ensayo en voz alta de Andrés.
+- [x] La presentación tiene 16 láminas (más 8 de respaldo) y el guion suma 19.8 minutos, con margen hasta 20.
+- [ ] La presentación dura entre 18 y 20 minutos en ensayo. Las notas de `presentacion/discurso.md` dan 18.5 minutos a 125 palabras por minuto y 19.8 con las transiciones (E7.14); falta el ensayo en voz alta de Andrés.
 - [x] Las limitaciones están escritas sin maquillaje (datos de reportes, no diagnósticos médicos).
 
 ## 8. No objetivos

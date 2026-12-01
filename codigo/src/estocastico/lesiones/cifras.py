@@ -338,6 +338,27 @@ def m3x_ejemplos(primas: pl.DataFrame) -> dict[str, str]:
     return valores
 
 
+def mvps(primas: pl.DataFrame) -> dict[str, str]:
+    """Los MVP de la presentación (actuarial.MVPS): contrato, fragilidad y prima con M3 y M3x."""
+    valores: dict[str, str] = {}
+    filas = {fila["perfil"]: fila for fila in primas.iter_rows(named=True)}
+    for prefijo, fila in filas.items():
+        valores |= {
+            f"{prefijo}Nombre": fila["nombre"],
+            f"{prefijo}Salario": num(fila["salario"], 1),
+            f"{prefijo}Fragilidad": num(fila["fragilidad"]),
+            f"{prefijo}Tasa": pct(fila["tasa_prima"]),
+            f"{prefijo}Prima": num(fila["prima_pura"], 1),
+            f"{prefijo}Recargada": num(fila["prima_recargada"], 1),
+            f"{prefijo}PropensionMtresx": num(fila["propension_m3x"]),
+            f"{prefijo}RiesgoMtresx": num(fila["riesgo_m3x"]),
+            f"{prefijo}TasaMtresx": pct(fila["tasa_prima_m3x"]),
+        }
+    primero, segundo = (filas[p] for p in actuarial.MVPS.values())
+    valores["RazonMvp"] = num(primero["tasa_prima"] / segundo["tasa_prima"], 1)
+    return valores
+
+
 def parametros(config: Config) -> dict[str, str]:
     """Horizonte y percentil del recargo del seguro que menciona el texto."""
     return {
@@ -388,6 +409,8 @@ def ejecutar(config: Config, riesgo: pl.DataFrame) -> None:
         **m3x_hipotesis(leer("m3x_previas", config), leer("hipotesis", config)),
         **m3x_validacion(datos["validacion"], datos["h5"]),
         **m3x_ejemplos(leer("primas", config)),
+        # Los MVP de la presentación, también al final.
+        **mvps(leer("primas_mvp", config)),
     }
     escribir("cifras.tex", a_latex(valores), config)
     escribir("cifras.json", a_json(valores), config)

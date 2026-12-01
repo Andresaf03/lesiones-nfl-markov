@@ -31,11 +31,14 @@ Salidas en datos/procesados/:
                                fragilidad_m3x y prima_*_m3x
     analisis_cadena.parquet    primer paso, P(R) y matriz fundamental por grupo
                                (lesiones.absorcion)
+    primas_mvp.parquet         las mismas columnas que primas.parquet para los MVP
+                               que compara la presentación (MVPS)
 """
 
 from __future__ import annotations
 
 import logging
+from types import MappingProxyType
 
 import numpy as np
 import polars as pl
@@ -51,6 +54,9 @@ HORIZONTES = (4, 8, TEMPORADA)  # un mes, media temporada y la temporada complet
 # Jugadores de ejemplo: con historial suficiente y contrato de estrella.
 EXPOSICION_MINIMA = 50
 SALARIO_ESTRELLA = 20.0  # millones de dólares por año (APY)
+# Los MVP que compara la presentación (gsis_id → prefijo de sus macros). Van por id porque
+# hay otro Lamar Jackson, un DB.
+MVPS = MappingProxyType({"00-0034796": "Lamar", "00-0034857": "Allen"})
 
 
 def con_fragilidad(P: np.ndarray, f: Vector, config: Config) -> np.ndarray:
@@ -237,30 +243,61 @@ def primas_ejemplo(
     rng_m3x: np.random.Generator,
     config: Config,
 ) -> pl.DataFrame:
-    """Prima de una temporada para los jugadores de ejemplo (elegir_ejemplos), con M3 y M3x.
+    """Prima de una temporada para los jugadores de ejemplo (elegir_ejemplos), con M3 y M3x."""
+    fragilidad = pl.read_parquet(config.rutas.procesados / "m3_fragilidad.parquet")
+    ejemplos = elegir_ejemplos(fragilidad, contratos_vigentes(config))
+    return primas_de(ejemplos, alphas, rng, rng_m3x, config)
 
-    La de M3x es para la primera temporada de prueba (2024), con su edad de ese año
-    y el rol de covariables.parquet, que es el de 2023.
+
+def primas_mvp(alphas: dict[str, Matriz], config: Config) -> pl.DataFrame:
+    """Prima de los MVP de la presentación (MVPS), con el método de primas_ejemplo.
+
+    No salen de una regla: se eligieron para la plática. Su generador es aparte
+    (config.semilla_mvp), así que no mueven ningún sorteo de los ejemplos. El perfil
+    de cada fila es el prefijo de sus macros en lesiones.cifras.
+    """
+    fragilidad = pl.read_parquet(config.rutas.procesados / "m3_fragilidad.parquet")
+    jugadores = (
+        pl.DataFrame({"gsis_id": list(MVPS), "perfil": list(MVPS.values())})
+        .join(fragilidad, on="gsis_id", how="left", maintain_order="left")
+        .join(contratos_vigentes(config), on="gsis_id", how="left", maintain_order="left")
+    )
+    if jugadores.null_count().sum_horizontal().item():
+        raise ValueError("a un MVP de la presentación le falta fragilidad o contrato")
+    rng = np.random.default_rng(config.semilla_mvp)
+    return primas_de(jugadores, alphas, rng, rng, config)
+
+
+def primas_de(
+    jugadores: pl.DataFrame,
+    alphas: dict[str, Matriz],
+    rng: np.random.Generator,
+    rng_m3x: np.random.Generator,
+    config: Config,
+) -> pl.DataFrame:
+    """Prima de una temporada con M3 y M3x para cada jugador, en el orden de `jugadores`.
+
+    `jugadores` trae la fragilidad de M3, el contrato y el perfil. La de M3x es para
+    la primera temporada de prueba (2024), con su edad de ese año y el rol de
+    covariables.parquet, que es el de 2023.
     """
     procesados = config.rutas.procesados
-    fragilidad = pl.read_parquet(procesados / "m3_fragilidad.parquet")
     previas = {
         fila["grupo"]: fila
         for fila in pl.read_parquet(procesados / "m3_previas.parquet").iter_rows(named=True)
     }
-    ejemplos = elegir_ejemplos(fragilidad, contratos_vigentes(config))
     propension = {
         fila["gsis_id"]: fila
         for fila in pl.read_parquet(procesados / "m3x_fragilidad.parquet").iter_rows(named=True)
     }
     riesgo = m3x.riesgo_relativo(
-        ejemplos.select("gsis_id", "grupo", temporada=pl.lit(config.muestra.prueba[0])),
+        jugadores.select("gsis_id", "grupo", temporada=pl.lit(config.muestra.prueba[0])),
         pl.read_parquet(procesados / "covariables.parquet"),
         pl.read_parquet(procesados / "m3x_coeficientes.parquet"),
         pl.read_parquet(procesados / "m3x_previas.parquet"),
     )
     filas = []
-    for jugador, r in zip(ejemplos.iter_rows(named=True), riesgo, strict=True):
+    for jugador, r in zip(jugadores.iter_rows(named=True), riesgo, strict=True):
         grupo = jugador["grupo"]
         P = muestras_grupo(alphas[grupo], config.n_muestras_posterior, rng, config)
         filas.append(
@@ -288,3 +325,10 @@ def ejecutar(config: Config) -> None:
             primas.select(*columnas, "prima_pura", "prima_recargada", "tasa_prima"),
         )
     absorcion.ejecutar(config, TEMPORADA, rng)
+    mvp = primas_mvp(alphas, config)
+    mvp.write_parquet(procesados / "primas_mvp.parquet")
+    with pl.Config(tbl_width_chars=200, tbl_cols=12, tbl_hide_dataframe_shape=True):
+        log.info(
+            "primas de los MVP de la presentación (millones de dólares):\n%s",
+            mvp.select(*columnas[1:], "prima_pura", "tasa_prima", "tasa_prima_m3x"),
+        )

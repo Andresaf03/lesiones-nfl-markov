@@ -313,3 +313,17 @@ La v1 quedó congelada en el release `v1.0` (commit `0bcee5f`). Esta fase trabaj
     - «1 de septiembre de 2026» (error) quedó como «1 de septiembre de esa temporada», también en `03_fuentes.tex`.
     - Se quitó un «Released.» suelto en la referencia de nflreadpy.
   - Después Andrés corrigió a mano en el Doc el pie repetido de la tabla 5 y la ecuación de M3x, que se salía del margen (ahora va en dos renglones). Su versión quedó en `entregables/`, exportada de Drive y sin metadatos personales: `documento_entregado.pdf`, `documento.docx` (reemplaza la exportación de pandoc), `presentacion_entregada.pdf` y su `.pptx`. Lo que genera `make` (`documento.pdf`, `presentacion.pdf` y `.pptx`) se queda junto, con el mismo texto y las mismas cifras; el README enlaza las dos.
+- [x] **E7.14** Lámina 2 con dos MVPs, Lamar Jackson contra Josh Allen (1 dic) · `feat(presentacion): compare two MVPs in the premium slides`
+  - Andrés pidió abrir con Lamar Jackson contra Josh Allen. `actuarial.primas_mvp` calcula su prima con el mismo método que los ejemplos (`primas_de`, que salió de `primas_ejemplo` sin cambiar el orden de los sorteos) y con su propio generador (`config.semilla_mvp`). Los jugadores van por `gsis_id` (`actuarial.MVPS`), porque hay otro Lamar Jackson, un DB. El resultado se escribe en `primas_mvp.parquet`, y `cifras.py` agrega sus macros al final.
+    - Resultados: Lamar 2.44 de fragilidad y 14.2% del salario (15.6% con M3x); Allen 1.18 y 7.5% (8.7% con M3x); la razón es 1.9.
+  - Láminas:
+    - La 2 es «Dos MVPs, dos primas».
+    - La 13 suma a los dos en la figura de primas; ya no dice «uno paga más y otro menos», porque los dos pagan más que el QB típico.
+    - La 15 lleva el 1.9×.
+    - Las notas de la 2, la 13, la 15 y la 16 hablan de ellos.
+    - Hay un respaldo nuevo, «Los dos MVPs», así que son 16 láminas más 8 de respaldo. El guion sigue en 19.8 minutos.
+  - El documento no cambia: sus ejemplos siguen saliendo de la regla fija.
+  - Verificado:
+    - Dos `make codigo` dan `resultados/` idéntico, y contra `v1.0` solo hay inserciones (las macros nuevas).
+    - Pasan 112 pruebas y ruff está limpio.
+  - En las Slides de Andrés en Drive ya cambiaron el texto y las notas de las láminas 2, 13, 15 y 16. Falta que él importe la figura de la 13 y el respaldo nuevo.

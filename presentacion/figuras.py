@@ -193,11 +193,12 @@ def covariables() -> None:
 
 
 def primas_ejemplo() -> None:
-    primas = leer("primas").sort("tasa_prima")
+    """Los ejemplos de la regla fija y los dos MVP de la lámina 2, de menor a mayor prima."""
+    primas = pl.concat([leer("primas"), leer("primas_mvp")]).sort("tasa_prima")
     salario = primas["salario"].to_numpy()
     escala = 1 / actuarial.TEMPORADA  # semanas cubiertas → fracción del salario
     etiquetas = [f"{n} ({g})" for n, g in primas.select("nombre", "grupo").iter_rows()]
-    fig, ax = plt.subplots(figsize=(5.9, 3.0))
+    fig, ax = plt.subplots(figsize=(5.9, 3.4))
     puntos_con_intervalo(
         ax,
         etiquetas,
@@ -309,6 +310,38 @@ def filas_tex(nombre: str) -> list[list[str]]:
     ]
 
 
+def filas_mvp() -> dict[str, list[list[str]]]:
+    """Los MVP de la presentación con el formato de primas.tex y de m3x_primas.tex."""
+    primas = leer("primas_mvp").iter_rows(named=True)
+    m3, m3x = [], []
+    for f in primas:
+        jugador = f"{f['nombre']} ({f['grupo']})"
+        tasa = cifras.plano(tablas.pct(f["tasa_prima"]))
+        m3.append(
+            [
+                jugador,
+                tablas.num(f["salario"], 1),
+                tablas.num(f["fragilidad"]),
+                tablas.num(f["cubiertas_media"]),
+                tablas.num(f["prima_pura"]),
+                tablas.num(f["prima_recargada"]),
+                tasa,
+            ]
+        )
+        m3x.append(
+            [
+                jugador,
+                tablas.num(f["fragilidad"]),
+                tablas.num(f["propension_m3x"]),
+                tablas.num(f["riesgo_m3x"]),
+                tablas.num(f["fragilidad_m3x"]),
+                tasa,
+                cifras.plano(tablas.pct(f["tasa_prima_m3x"])),
+            ]
+        )
+    return {"primas_mvp": m3, "m3x_primas_mvp": m3x}
+
+
 def tablas_respaldo() -> None:
     nombres = (
         "primas",
@@ -318,11 +351,9 @@ def tablas_respaldo() -> None:
         "validacion_h5",
         "analisis_cadena",
     )
+    contenido = {n: filas_tex(n) for n in nombres} | filas_mvp()
     destino = ef.CARPETA / "tablas.json"
-    destino.write_text(
-        json.dumps({n: filas_tex(n) for n in nombres}, ensure_ascii=False, indent=2) + "\n",
-        encoding="utf-8",
-    )
+    destino.write_text(json.dumps(contenido, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     log.info("tablas %s", destino)
 
 
